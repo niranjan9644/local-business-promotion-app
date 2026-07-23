@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalBoost — Put Your Business on the Map</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="LocalBoost is a hyperlocal Android app connecting shoppers with exclusive deals at local businesses. Support small businesses and find local deals near you.">
+  <meta name="keywords" content="local business, hyper-local marketing, Android shopping deals, find local shops, local coupons">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Design Tokens */
+    :root {
+      --primary: #FF6B35;
+      --primary-hover: #E8551E;
+      --primary-rgb: 255, 107, 53;
+      --navy-dark: #1A1A2E;
+      --navy-deep: #162447;
+      --navy-light: #1F4068;
+      --white: #FFFFFF;
+      --gray-light: #F4F6F9;
+      --gray-text: #6B7280;
+      --border-color: #E5E7EB;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --font-heading: 'Poppins', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Core Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--navy-dark);
+      background-color: var(--white);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 1000;
+      border-bottom: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+
+    .navbar.scrolled {
+      padding: 12px 0;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    }
+
+    .navbar-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 80px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    }
+
+    .logo-text {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      font-family: var(--font-heading);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span {
+      color: var(--primary);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--navy-light);
+      font-weight: 500;
+      font-size: 15px;
+      transition: var(--transition);
+    }
+
+    .nav-link:hover {
+      color: var(--primary);
+    }
+
+    .nav-cta {
+      background: var(--navy-dark);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      transition: var(--transition);
+      box-shadow: 0 4px 10px rgba(26, 26, 46, 0.15);
+    }
+
+    .nav-cta:hover {
+      background: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(255, 107, 53, 0.3);
+    }
+
+    /* Mobile Nav Toggle */
+    .mobile-toggle {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 24px;
+      color: var(--navy-dark);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 160px 0 100px;
+      background: linear-gradient(135deg, #1A1A2E 0%, #162447 50%, #1F4068 100%);
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: rgba(255, 107, 53, 0.15);
+      border-radius: 50%;
+      top: -100px;
+      right: -100px;
+      filter: blur(80px);
+      z-index: 1;
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 60px;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-content h1 {
+      font-size: 56px;
+      line-height: 1.15;
+      margin-bottom: 24px;
+      letter-spacing: -1px;
+    }
+
+    .hero-content h1 span {
+      color: var(--primary);
+    }
+
+    .hero-content p {
+      font-size: 18px;
+      opacity: 0.85;
+      margin-bottom: 40px;
+      max-width: 560px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-hero-primary {
+      background: var(--primary);
+      color: white;
+      padding: 16px 32px;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 16px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: var(--transition);
+      box-shadow: 0 4px 20px rgba(255, 107, 53, 0.4);
+    }
+
+    .btn-hero-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(255, 107, 53, 0.5);
+    }
+
+    .btn-hero-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 16px 32px;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 16px;
+      text-decoration: none;
+      transition: var(--transition);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-hero-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Phone Mockup Frame */
+    .phone-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      perspective: 1000px;
+    }
+
+    .phone-frame {
+      width: 320px;
+      height: 640px;
+      background: #111;
+      border-radius: 40px;
+      padding: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 4px #2a2a2a, inset 0 0 0 2px #444;
+      position: relative;
+      transform: rotateY(-10deg) rotateX(5deg);
+      transition: var(--transition);
+    }
+
+    .phone-frame:hover {
+      transform: rotateY(0deg) rotateX(0deg);
+    }
+
+    .phone-speaker {
+      width: 60px;
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: #F9F7F2;
+      border-radius: 32px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Phone Screen Views */
+    .screen-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 16px;
+      animation: fadeIn 0.4s ease-out;
+      overflow-y: auto;
+    }
+
+    .screen-view.active {
+      display: flex;
+    }
+
+    .screen-view::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .screen-logo {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+
+    .screen-logo span {
+      color: var(--primary);
+    }
+
+    .screen-avatar {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 50%;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* Screen UI Components */
+    .mock-search {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--gray-text);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mock-categories {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .mock-cat-pill {
+      background: white;
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .mock-cat-pill.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .mock-card {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+    }
+
+    .mock-card-img {
+      height: 100px;
+      background: var(--navy-dark);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .mock-card-body h4 {
+      font-size: 14px;
+      color: var(--navy-dark);
+      margin-bottom: 2px;
+    }
+
+    .mock-card-body p {
+      font-size: 11px;
+      color: var(--gray-text);
+      margin-bottom: 6px;
+    }
+
+    .mock-badge {
+      display: inline-block;
+      background: rgba(255, 107, 53, 0.1);
+      color: var(--primary);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* Phone navigation bar */
+    .phone-nav {
+      height: 56px;
+      background: white;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px;
+    }
+
+    .phone-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--gray-text);
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .phone-nav-item.active {
+      color: var(--primary);
+    }
+
+    .phone-nav-item svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    /* Features Section */
+    .features {
+      padding: 100px 0;
+      background-color: var(--white);
+    }
+
+    .section-title-wrapper {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 60px;
+    }
+
+    .section-tag {
+      font-size: 14px;
+      color: var(--primary);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 2px;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 38px;
+      color: var(--navy-dark);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+
+    .feature-card {
+      background: var(--gray-light);
+      border-radius: 24px;
+      padding: 40px;
+      border: 1px solid transparent;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .feature-card:hover {
+      background: white;
+      border-color: var(--border-color);
+      transform: translateY(-8px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.05);
+    }
+
+    .feature-icon-wrapper {
+      width: 64px;
+      height: 64px;
+      background: rgba(255, 107, 53, 0.1);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 28px;
+      margin-bottom: 28px;
+    }
+
+    .feature-card h3 {
+      font-size: 20px;
+      color: var(--navy-dark);
+      margin-bottom: 14px;
+    }
+
+    .feature-card p {
+      font-size: 15px;
+      color: var(--gray-text);
+    }
+
+    /* How It Works Section */
+    .how-it-works {
+      padding: 100px 0;
+      background: var(--navy-dark);
+      color: white;
+    }
+
+    .how-it-works .section-title {
+      color: white;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+      position: relative;
+    }
+
+    .step-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 40px;
+      border-radius: 24px;
+      position: relative;
+      z-index: 2;
+      transition: var(--transition);
+    }
+
+    .step-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-5px);
+    }
+
+    .step-number {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(255, 107, 53, 0.1);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .step-card h3 {
+      font-size: 22px;
+      margin-bottom: 14px;
+    }
+
+    .step-card p {
+      font-size: 15px;
+      opacity: 0.8;
+    }
+
+    /* Benefits Section */
+    .benefits {
+      padding: 100px 0;
+      background: var(--gray-light);
+    }
+
+    .tabs-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .tabs-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .tab-btn {
+      padding: 14px 28px;
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--navy-light);
+      transition: var(--transition);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 4px 15px rgba(255, 107, 53, 0.25);
+    }
+
+    .tab-content {
+      background: white;
+      border-radius: 24px;
+      padding: 48px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+      display: none;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .benefit-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .benefit-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .benefit-icon-check {
+      width: 24px;
+      height: 24px;
+      background: rgba(255, 107, 53, 0.1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-weight: bold;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .benefit-info h4 {
+      font-size: 18px;
+      color: var(--navy-dark);
+      margin-bottom: 6px;
+    }
+
+    .benefit-info p {
+      font-size: 15px;
+      color: var(--gray-text);
+    }
+
+    /* Testimonials */
+    .testimonials {
+      padding: 100px 0;
+      background: white;
+    }
+
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+
+    .testimonial-card {
+      background: var(--gray-light);
+      border-radius: 24px;
+      padding: 40px;
+      border: 1px solid rgba(0,0,0,0.01);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+
+    .testimonial-card:hover {
+      background: white;
+      border-color: var(--border-color);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.04);
+      transform: translateY(-5px);
+    }
+
+    .stars {
+      color: #FBC02D;
+      font-size: 18px;
+      margin-bottom: 18px;
+    }
+
+    .testimonial-text {
+      font-size: 16px;
+      color: var(--navy-light);
+      font-style: italic;
+      margin-bottom: 24px;
+    }
+
+    .client-profile {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .client-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .client-info h4 {
+      font-size: 15px;
+      color: var(--navy-dark);
+    }
+
+    .client-info span {
+      font-size: 13px;
+      color: var(--gray-text);
+    }
+
+    /* Download Section */
+    .download-section {
+      padding: 100px 0;
+      background: linear-gradient(135deg, #1A1A2E 0%, #162447 100%);
+      color: white;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .download-container {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .download-section h2 {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+
+    .download-section p {
+      font-size: 18px;
+      opacity: 0.85;
+      margin-bottom: 40px;
+    }
+
+    .badge-flex {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .google-play-badge {
+      display: flex;
+      align-items: center;
+      background: black;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 8px 18px;
+      text-decoration: none;
+      color: white;
+      text-align: left;
+      transition: var(--transition);
+    }
+
+    .google-play-badge:hover {
+      background: #111;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .google-play-badge svg {
+      width: 32px;
+      height: 32px;
+      margin-right: 12px;
+    }
+
+    .badge-subtitle {
+      font-size: 9px;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+
+    .badge-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .compatibility-note {
+      font-size: 14px;
+      opacity: 0.6;
+    }
+
+    /* Contact / Sign Up Form Section */
+    .merchant-signup {
+      padding: 100px 0;
+      background: white;
+    }
+
+    .signup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .signup-text h2 {
+      font-size: 38px;
+      margin-bottom: 20px;
+      color: var(--navy-dark);
+    }
+
+    .signup-text p {
+      color: var(--gray-text);
+      font-size: 16px;
+      margin-bottom: 30px;
+    }
+
+    .form-box {
+      background: var(--gray-light);
+      border-radius: 24px;
+      padding: 40px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.02);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--navy-light);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      background: white;
+      transition: var(--transition);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.15);
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 15px rgba(255, 107, 53, 0.2);
+    }
+
+    .btn-submit:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    /* Modal dialog for Form Success */
+    .success-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 26, 46, 0.8);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .success-modal-content {
+      background: white;
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 450px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      animation: zoomIn 0.3s ease-out;
+    }
+
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      background: rgba(16, 185, 129, 0.1);
+      color: #10B981;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 20px;
+    }
+
+    .success-modal h3 {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    .success-modal p {
+      color: var(--gray-text);
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+
+    /* Footer */
+    .footer {
+      background: #0F0F1A;
+      color: white;
+      padding: 80px 0 40px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1.5fr;
+      gap: 40px;
+      margin-bottom: 60px;
+    }
+
+    .footer-col h4 {
+      font-size: 16px;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--white);
+    }
+
+    .footer-links {
+      list-style: none;
+    }
+
+    .footer-links li {
+      margin-bottom: 12px;
+    }
+
+    .footer-links a {
+      color: rgba(255,255,255,0.6);
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .footer-links a:hover {
+      color: var(--primary);
+      padding-left: 5px;
+    }
+
+    .footer-about p {
+      color: rgba(255,255,255,0.6);
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .tech-power {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      gap: 6px;
+      margin-top: 20px;
+    }
+
+    .social-links {
+      display: flex;
+      gap: 12px;
+    }
+
+    .social-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .social-icon:hover {
+      background: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 40px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 14px;
+      color: rgba(255,255,255,0.4);
+    }
+
+    .footer-bottom-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-bottom-links a {
+      color: rgba(255,255,255,0.4);
+      text-decoration: none;
+    }
+
+    .footer-bottom-links a:hover {
+      color: var(--primary);
+    }
+
+    /* Screen Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Queries */
+    @media (max-width: 1024px) {
+      .features-grid, .steps-grid, .testimonials-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .footer-grid {
+        grid-template-columns: 1.5fr 1fr 1fr;
+      }
+      .footer-grid .footer-col:last-child {
+        grid-column: span 3;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .hero-split {
+        grid-template-columns: 1fr;
+        gap: 40px;
+        text-align: center;
+      }
+      .hero-content h1 {
+        font-size: 40px;
+      }
+      .hero-content p {
+        margin: 0 auto 30px;
+      }
+      .hero-ctas {
+        justify-content: center;
+      }
+      .phone-frame {
+        transform: none;
+      }
+      .navbar-container {
+        padding: 0 20px;
+      }
+      .nav-links {
+        display: none;
+        flex-direction: column;
+        position: absolute;
+        top: 80px;
+        left: 0;
+        width: 100%;
+        background: white;
+        padding: 24px;
+        border-bottom: 1px solid var(--border-color);
+        gap: 20px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+      }
+      .nav-links.active {
+        display: flex;
+      }
+      .mobile-toggle {
+        display: block;
+      }
+      .features-grid, .steps-grid, .testimonials-grid, .signup-grid {
+        grid-template-columns: 1fr;
+      }
+      .section-title {
+        font-size: 30px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+      .footer-grid .footer-col:last-child {
+        grid-column: span 1;
+      }
+      .footer-bottom {
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar">
+    <div class="container navbar-container">
+      <a href="#" class="logo-container">
+        <div class="logo-icon">L</div>
+        <div class="logo-text">Local<span>Boost</span></div>
+      </a>
+      
+      <button class="mobile-toggle" id="mobile-nav-toggle" aria-label="Toggle Navigation">☰</button>
+      
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#features" class="nav-link">Features</a></li>
+        <li><a href="#how-it-works" class="nav-link">How it Works</a></li>
+        <li><a href="#benefits" class="nav-link">Benefits</a></li>
+        <li><a href="#testimonials" class="nav-link">Testimonials</a></li>
+        <li><a href="#download" class="nav-cta">Download App</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="container hero-split">
+      <div class="hero-content">
+        <span class="section-tag" style="color: var(--primary);">Put Your Business on the Map</span>
+        <h1>Support Local, Discover Deals, <span>Grow Your Reach</span></h1>
+        <p>LocalBoost is the ultimate hyper-local connection platform for Android. Get real-time, customizable deals from nearby businesses or launch targeted marketing campaigns for your own store in minutes.</p>
+        <div class="hero-ctas">
+          <a href="#download" class="btn-hero-primary">
+            <svg style="width: 20px; height: 20px; fill: white;" viewBox="0 0 24 24">
+              <path d="M17.523 15.3l-2.038-2.038A6.953 6.953 0 0 0 16 9.5c0-3.859-3.14-7-7-7S2 5.641 2 9.5s3.14 7 7 7a6.953 6.953 0 0 0 3.762-.515L14.8 18.023A2.986 2.986 0 0 0 17 19c.77 0 1.523-.3 2.088-.865A2.987 2.987 0 0 0 17.523 15.3zM9 14.5c-2.757 0-5-2.243-5-5s2.243-5 5-5 5 2.243 5 5-2.243 5-5 5z"/>
+            </svg>
+            Download on Android
+          </a>
+          <a href="#register-business" class="btn-hero-secondary">List Your Business Free</a>
+        </div>
+      </div>
+      
+      <!-- Interactive Phone Mockup -->
+      <div class="phone-container">
+        <div class="phone-frame">
+          <div class="phone-speaker"></div>
+          <div class="phone-screen">
+            
+            <!-- Screen 1: Home Feed -->
+            <div class="screen-view active" id="phone-screen-home">
+              <div class="screen-header">
+                <div class="screen-logo">Local<span>|</span>Boost</div>
+                <div class="screen-avatar">AK</div>
+              </div>
+              <div class="mock-search">🔍 Search businesses, offers...</div>
+              <div class="mock-categories">
+                <span class="mock-cat-pill active">All</span>
+                <span class="mock-cat-pill">🍕 Food</span>
+                <span class="mock-cat-pill">☕ Cafe</span>
+                <span class="mock-cat-pill">🛍️ Shops</span>
+              </div>
+              <div style="font-weight: 700; font-size: 13px; margin-bottom: 10px; color: var(--navy-dark);">Featured Offers</div>
+              <div class="mock-card">
+                <div class="mock-card-img">☕</div>
+                <div class="mock-card-body">
+                  <h4>Brew & Bloom</h4>
+                  <p>500m • Specialty Cafe</p>
+                  <span class="mock-badge">⚡ 20% OFF ALL DRINKS</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Screen 2: Deals -->
+            <div class="screen-view" id="phone-screen-deals">
+              <div class="screen-header">
+                <div style="font-weight: 700; font-size: 16px; color: var(--navy-dark);">Exclusive Deals</div>
+              </div>
+              <div class="mock-card" style="background: linear-gradient(135deg, #FF6B35 0%, #FF8C66 100%); color: white; border: none;">
+                <div style="font-size: 18px; font-weight: bold; margin-bottom: 4px;">Weekend BOGO</div>
+                <p style="color: rgba(255,255,255,0.9); font-size: 11px; margin-bottom: 8px;">Buy one get one free at participating cafes this weekend only.</p>
+                <span style="background: rgba(255,255,255,0.2); font-size: 9px; padding: 4px 8px; border-radius: 6px; font-weight: bold;">CODE: LBBEST</span>
+              </div>
+              <div class="mock-card">
+                <div class="mock-card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <h4 style="margin:0;">Pizzeria Roma</h4>
+                      <p style="margin: 0; font-size:10px;">Free garlic bread on orders above ₹500</p>
+                    </div>
+                    <span class="mock-badge">GET coupon</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Screen 3: Business Dashboard -->
+            <div class="screen-view" id="phone-screen-biz">
+              <div class="screen-header">
+                <div>
+                  <p style="font-size: 9px; color: var(--gray-text); text-transform: uppercase; margin:0;">Console</p>
+                  <div style="font-weight: 700; font-size: 14px; color: var(--navy-dark);">Brew & Bloom Bistro</div>
+                </div>
+                <span class="mock-badge" style="background:#E8F5E9; color:#2E7D32;">Active</span>
+              </div>
+              
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                <div class="mock-card" style="margin: 0; padding: 10px;">
+                  <span style="font-size: 10px; color: var(--gray-text);">Sales (MTD)</span>
+                  <div style="font-size: 16px; font-weight: 800; color: var(--navy-dark);">₹42,500</div>
+                </div>
+                <div class="mock-card" style="margin: 0; padding: 10px;">
+                  <span style="font-size: 10px; color: var(--gray-text);">Store Visits</span>
+                  <div style="font-size: 16px; font-weight: 800; color: var(--navy-dark);">1,240</div>
+                </div>
+              </div>
+
+              <div style="font-weight: 700; font-size: 12px; margin-bottom: 8px; color: var(--navy-dark);">Quick Actions</div>
+              <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+                <button style="flex:1; background: var(--primary); color: white; border: none; padding: 8px; border-radius: 8px; font-size: 9px; font-weight: bold; cursor: pointer;">📢 Create Ad</button>
+                <button style="flex:1; background: var(--navy-dark); color: white; border: none; padding: 8px; border-radius: 8px; font-size: 9px; font-weight: bold; cursor: pointer;">📦 Add Item</button>
+              </div>
+            </div>
+
+            <!-- Phone bottom navigations -->
+            <div class="phone-nav">
+              <div class="phone-nav-item active" onclick="switchPhoneScreen('home', this)">
+                <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                <span>Home</span>
+              </div>
+              <div class="phone-nav-item" onclick="switchPhoneScreen('deals', this)">
+                <svg viewBox="0 0 24 24"><path d="M3.55 18.54l1.41 1.41L10 14.83V21h2v-8.17l5.04 5.04 1.41-1.41L13.41 11.4 17 8.5V3H7v5.5l3.59 2.9-7.04 7.14zM9 5h6v1.88l-3 2.42-3-2.42V5z"/></svg>
+                <span>Deals</span>
+              </div>
+              <div class="phone-nav-item" onclick="switchPhoneScreen('biz', this)">
+                <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                <span>Console</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Features Section -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="section-title-wrapper">
+        <span class="section-tag">Features</span>
+        <h2 class="section-title">Designed to Boost Community Commerce</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">🔍</div>
+          <h3>Business Discovery</h3>
+          <p>Find local gems in your neighborhood. Instantly browse through stores, services, cafes, and markets near you with a map view and categorized searching.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">⚡</div>
+          <h3>Promotions & Deals</h3>
+          <p>Claim real-time promotions and flash deals customized to your preferences. Access discounts and BOGO offers directly via simple dynamic vouchers.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">🗺️</div>
+          <h3>Navigation Integration</h3>
+          <p>Integrated maps allow users to see exactly where businesses are located and get instant Google Maps directions to the store location.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">🏢</div>
+          <h3>Interactive Profiles</h3>
+          <p>View complete business profiles with operating hours, inventories, active campaigns, pricing details, and verified rating logs.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">🎛️</div>
+          <h3>Smart Category Filters</h3>
+          <p>Quickly segment searches into Food, Cafes, Shops, Services, or Health to find exactly what you need in seconds without cluttered listings.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">🚀</div>
+          <h3>Real-time Ad Launches</h3>
+          <p>Store owners can launch promotional campaigns instantly. Set custom radiuses, durations, and offer details in a few simple taps.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="container">
+      <div class="section-title-wrapper">
+        <span class="section-tag">Process</span>
+        <h2 class="section-title">Putting Local Businesses on the Map in 3 Simple Steps</h2>
+      </div>
+      
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3>Create Business Profile</h3>
+          <p>Register your store name, business category, upload a cover image, and list your location. All details sync to the local area database.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3>Post Promotions & Offers</h3>
+          <p>Create active campaigns (BOGOs, flat percentage discounts, or free item rewards). Publish instantly to surrounding mobile feeds.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3>Get Discovered Locally</h3>
+          <p>Watch as local shoppers see your promotions on their feed, look up directions, check in at your counter, and redeem vouchers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefits Section (Tabs) -->
+  <section class="benefits" id="benefits">
+    <div class="container">
+      <div class="section-title-wrapper">
+        <span class="section-tag">Value Proposition</span>
+        <h2 class="section-title">A Win-Win for Communities</h2>
+      </div>
+
+      <div class="tabs-wrapper">
+        <div class="tabs-buttons">
+          <button class="tab-btn active" onclick="switchTab('businesses', this)">For Businesses</button>
+          <button class="tab-btn" onclick="switchTab('customers', this)">For Customers</button>
+        </div>
+
+        <div class="tab-content active" id="tab-businesses">
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Direct Customer Access</h4>
+              <p>Skip middleman aggregators. Connect directly with people physically located within a 5-10km radius of your physical storefront.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Real-time Analytics</h4>
+              <p>Keep track of how many users view your campaigns, click on directions, review your product catalogs, and visit your store.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Live Inventory Synchronization</h4>
+              <p>Add products to your shop page. Real-time updates ensure customer directories always match what you currently have in stock.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-customers">
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Find Nearby Bargains</h4>
+              <p>Discover flash sales and discounts at surrounding bakeries, grocers, barbershops, and dry cleaners that you wouldn't find on traditional apps.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Support Neighborhood Growth</h4>
+              <p>Help local independent business owners thrive by purchasing locally and recommending stores to your neighbors.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon-check">✓</div>
+            <div class="benefit-info">
+              <h4>Zero Ad Clutter</h4>
+              <p>An intuitive interface that lets you search and filter local listings without intrusive popups or unrelated sponsors.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section class="testimonials" id="testimonials">
+    <div class="container">
+      <div class="section-title-wrapper">
+        <span class="section-tag">Success Stories</span>
+        <h2 class="section-title">Trusted by Local Business Owners & Shoppers</h2>
+      </div>
+
+      <div class="testimonials-grid">
+        <div class="testimonial-card">
+          <div>
+            <div class="stars">★★★★★</div>
+            <p class="testimonial-text">"Using LocalBoost, we launched a BOGO coffee campaign on a rainy Saturday. We saw our store traffic jump by 35% that afternoon. The real-time sync works wonders!"</p>
+          </div>
+          <div class="client-profile">
+            <div class="client-info">
+              <h4>Ramesh Kumar</h4>
+              <span>Owner, Brew & Bloom Bistro</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card">
+          <div>
+            <div class="stars">★★★★★</div>
+            <p class="testimonial-text">"I moved into a new neighborhood and wanted to find local shops. LocalBoost showed me a hidden gem pizzeria 400m away with a 20% coupon code. The maps integration was seamless!"</p>
+          </div>
+          <div class="client-profile">
+            <div class="client-info">
+              <h4>Ananya Sharma</h4>
+              <span>Active Shopper</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card">
+          <div>
+            <div class="stars">★★★★★</div>
+            <p class="testimonial-text">"Listing my boutique pharmacy took less than five minutes. Our neighborhood clients tell us they discovered our store catalog via the app. It's incredibly straightforward."</p>
+          </div>
+          <div class="client-profile">
+            <div class="client-info">
+              <h4>Dr. Suresh Patel</h4>
+              <span>Owner, CareFirst Pharmacy</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download Section -->
+  <section class="download-section" id="download">
+    <div class="container download-container">
+      <h2>Get LocalBoost on Android</h2>
+      <p>Discover, support, and grow. Download the application package directly to start listing promotions or scanning neighborhood deals instantly.</p>
+      
+      <div class="badge-flex">
+        <!-- SVG Google Play Badge -->
+        <a href="#download" class="google-play-badge">
+          <svg viewBox="0 0 512 512">
+            <path fill="#4CAF50" d="M33.6 8.3C31 10.9 29.5 14.8 29.5 19.8v472.4c0 5 1.5 8.9 4.1 11.5L257 279.8l-15-15 15-15L33.6 8.3z"/>
+            <path fill="#FFC107" d="M394.2 165.4L257 249.8v30l137.2 84.4c9.1 5.6 20.3-.9 20.3-11.5V176.9c0-10.6-11.2-17.1-20.3-11.5z"/>
+            <path fill="#FF5722" d="M257 249.8L33.6 8.3C37.6 4.3 47.9 2.5 58.7 9.1l335.5 156.3L257 249.8z"/>
+            <path fill="#1E88E5" d="M257 279.8l137.2 84.4-335.5 156.3c-10.8 6.6-21.1 4.8-25.1.8L257 279.8z"/>
+          </svg>
+          <div>
+            <div class="badge-subtitle">Get it on</div>
+            <div class="badge-title">Google Play</div>
+          </div>
+        </a>
+      </div>
+      
+      <div class="compatibility-note">
+        App Package: <code>com.example.localbusinesspromotionapp</code> | Platform: Android (Min SDK 24 / Android 7.0+)
+      </div>
+    </div>
+  </section>
+
+  <!-- Merchant Sign-Up -->
+  <section class="merchant-signup" id="register-business">
+    <div class="container signup-grid">
+      <div class="signup-text">
+        <span class="section-tag">Grow With Us</span>
+        <h2>List Your Business Today</h2>
+        <p>Boost your business visiblity in your local area. Provide your business details, select your catalog category, and set up your initial deal. Our automated system syncs with the android mobile application instantly.</p>
+        
+        <div class="benefit-item">
+          <div class="benefit-icon-check" style="background:#E8F5E9; color:#4CAF50;">✓</div>
+          <div class="benefit-info">
+            <h4 style="font-size:16px;">Zero Sign-up Costs</h4>
+            <p style="font-size:14px;">Setting up a basic listing and inventory catalog is completely free.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-icon-check" style="background:#E8F5E9; color:#4CAF50;">✓</div>
+          <div class="benefit-info">
+            <h4 style="font-size:16px;">Firebase Real-time Sync</h4>
+            <p style="font-size:14px;">Your inventory adjustments show up in real-time on active shopper screens.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-box">
+        <form id="merchant-signup-form" onsubmit="handleSignup(event)">
+          <div class="form-group">
+            <label for="business-name">Business Name</label>
+            <input type="text" id="business-name" class="form-control" placeholder="e.g. Petal Bakery" required>
+          </div>
+          <div class="form-group">
+            <label for="owner-email">Owner Email Address</label>
+            <input type="email" id="owner-email" class="form-control" placeholder="e.g. owner@petalbakery.com" required>
+          </div>
+          <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" class="form-control" required style="appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 width=%2224%22 height=%2224%22><path fill=%22%236B7280%22 d=%22M7 10l5 5 5-5z%22/></svg>'); background-repeat: no-repeat; background-position: right 14px center;">
+              <option value="" disabled selected>Select category</option>
+              <option value="Food">Food & Restaurants</option>
+              <option value="Cafes">Cafes & Bakeries</option>
+              <option value="Shops">Retail Shops</option>
+              <option value="Services">Services (Salons, Dry Cleaning)</option>
+              <option value="Health">Health & Pharmacies</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="campaign-offer">Initial Offer Title</label>
+            <input type="text" id="campaign-offer" class="form-control" placeholder="e.g. BOGO Muffins on Friday" required>
+          </div>
+          <button type="submit" class="btn-submit">Register Business 🚀</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success Modal -->
+  <div class="success-modal" id="success-modal">
+    <div class="success-modal-content">
+      <div class="success-icon">✓</div>
+      <h3>Registration Submitted!</h3>
+      <p>Your business profile has been registered in our database. Download the LocalBoost console app on Android to activate your live feed sync.</p>
+      <button class="btn-submit" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-col footer-about">
+        <a href="#" class="logo-container" style="margin-bottom: 20px;">
+          <div class="logo-icon" style="background: var(--primary);">L</div>
+          <div class="logo-text" style="color: white;">Local<span style="color: var(--primary);">Boost</span></div>
+        </a>
+        <p>Connecting neighborhood commerce with real-time dynamic deals. Bridging physical retail with nearby shoppers on Android.</p>
+        <div class="tech-power">
+          <span>🔥</span> Powered by Firebase Architecture
+        </div>
+      </div>
+      
+      <div class="footer-col">
+        <h4>Navigation</h4>
+        <ul class="footer-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How it Works</a></li>
+          <li><a href="#benefits">Benefits</a></li>
+          <li><a href="#testimonials">Testimonials</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul class="footer-links">
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Cookie settings</a></li>
+          <li><a href="#register-business">Merchant Portal</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Contact & Connect</h4>
+        <p style="color: rgba(255,255,255,0.6); font-size:14px; margin-bottom: 16px;">Have questions? Reach our developer relations team at:</p>
+        <p style="color: var(--primary); font-weight: 600; margin-bottom: 24px;">devs@localboost.com</p>
+        <div class="social-links">
+          <a href="#" class="social-icon">𝕏</a>
+          <a href="#" class="social-icon">in</a>
+          <a href="#" class="social-icon">f</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 LocalBoost. All Rights Reserved. Built matching Android Compose design components.</p>
+      <div class="footer-bottom-links">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script>
+    // Navbar scroll effect
+    window.addEventListener('scroll', function() {
+      const navbar = document.getElementById('navbar');
+      if (window.scrollY > 50) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    });
+
+    // Mobile Navigation Toggle
+    const mobileToggle = document.getElementById('mobile-nav-toggle');
+    const navLinks = document.getElementById('nav-links');
+    mobileToggle.addEventListener('click', function() {
+      navLinks.classList.toggle('active');
+    });
+
+    // Close mobile nav when link is clicked
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        navLinks.classList.remove('active');
+      });
+    });
+
+    // Switch Benefit Tabs
+    function switchTab(tabType, element) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      element.classList.add('active');
+      document.getElementById('tab-' + tabType).classList.add('active');
+    }
+
+    // Interactive Phone Mockup Screen Switcher
+    function switchPhoneScreen(screenName, element) {
+      document.querySelectorAll('.phone-nav-item').forEach(item => item.classList.remove('active'));
+      document.querySelectorAll('.screen-view').forEach(view => view.classList.remove('active'));
+      
+      element.classList.add('active');
+      document.getElementById('phone-screen-' + screenName).classList.add('active');
+    }
+
+    // Form submission simulation
+    function handleSignup(event) {
+      event.preventDefault();
+      
+      // Get form values (to confirm they are present)
+      const bizName = document.getElementById('business-name').value;
+      const email = document.getElementById('owner-email').value;
+      
+      if (bizName && email) {
+        document.getElementById('success-modal').style.display = 'flex';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('success-modal').style.display = 'none';
+      document.getElementById('merchant-signup-form').reset();
+    }
+  </script>
+
+</body>
+</html>

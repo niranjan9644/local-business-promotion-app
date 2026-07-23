@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LocalBoost — Discover · Support · Grow Local</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF5733; /* LocalBoostOrange */
+            --primary-blue: #1E3A8A; /* PrimaryBlue */
+            --dark: #141414;    /* LocalBoostDarkBg */
+            --bg: #F9F7F2;      /* LocalBoostBg */
+            --text: #111827;
+            --muted: #6B7280;
+            --border: #E5E7EB;
+            --card: #FFFFFF;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0F0F0F;
+            --card: #1A1A1A;
+            --text: #F3F4F6;
+            --muted: #9CA3AF;
+            --border: #262626;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); transition: all 0.3s ease; }
+
+        .app-shell { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); box-shadow: 0 0 40px rgba(0,0,0,0.1); overflow-x: hidden; }
+        @media (min-width: 1024px) {
+            .app-shell { max-width: 100%; box-shadow: none; display: flex; }
+            .main-content { flex: 1; height: 100vh; overflow-y: auto; padding-bottom: 0 !important; }
+            .desktop-sidebar { width: 280px; background: white; border-right: 1px solid var(--border); display: flex !important; flex-direction: column; padding: 40px 24px; }
+            .bottom-nav { display: none !important; }
+        }
+
+        .screen { display: none; padding: 24px; animation: fadeIn 0.4s ease; min-height: 100vh; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Onboarding */
+        #onboarding { background: var(--dark); color: white; padding: 0; }
+        .hero-top { height: 40vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .hero-bottom { height: 60vh; background: white; border-radius: 40px 40px 0 0; color: var(--text); padding: 40px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+        .feature-item { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
+        .feature-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--primary-light, #FDF2F0); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+
+        /* Auth */
+        .auth-container { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: 32px; }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+        input { width: 100%; padding: 16px; border-radius: 16px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-family: inherit; font-size: 16px; }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        /* Buttons */
+        .btn { padding: 18px 24px; border-radius: 16px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-blue { background: var(--primary-blue); color: white; }
+        .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+        .btn:active { transform: scale(0.96); }
+
+        /* Navigation */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 12px; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 24px; font-style: normal; }
+
+        /* UI Components */
+        .card { background: var(--card); border-radius: 24px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; transition: 0.2s; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+
+        .logo { font-size: 32px; font-weight: 900; letter-spacing: -1.5px; }
+        .logo span { color: var(--primary); }
+
+        .search-bar { position: relative; margin-bottom: 24px; }
+        .search-bar i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .search-bar input { padding-left: 48px; background: white; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.04); }
+
+        .category-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 24px; scrollbar-width: none; }
+        .category-scroll::-webkit-scrollbar { display: none; }
+        .cat-pill { padding: 12px 24px; border-radius: 20px; background: var(--card); border: 1.5px solid var(--border); white-space: nowrap; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Stats */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; border-radius: 20px; padding: 16px; border: 1px solid var(--border); }
+        .stat-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+
+        /* Campaign Card */
+        .campaign-card { background: var(--primary-blue); color: white; border-radius: 24px; padding: 20px; position: relative; overflow: hidden; }
+        .campaign-card::after { content: ''; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+
+        .loading-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,87,51,0.2); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .profile-badge { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; }
+
+        .desktop-sidebar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="loading" class="loading-overlay">
+        <div class="logo" style="margin-bottom: 20px;">Local<span>|</span>Boost</div>
+        <div class="spinner"></div>
+    </div>
+
+    <div class="app-shell">
+        <aside class="desktop-sidebar">
+            <div class="logo" style="margin-bottom: 60px;">Local<span>|</span>Boost</div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="nav-item-desktop active" onclick="navigateTo('customerHome')">🏠 Home</div>
+                <div class="nav-item-desktop" onclick="navigateTo('deals')">⚡ Deals</div>
+                <div class="nav-item-desktop" onclick="navigateTo('businessDashboard')">📊 Business Console</div>
+                <div class="nav-item-desktop" onclick="navigateTo('profile')">👤 Profile</div>
+            </div>
+            <div style="margin-top: auto;">
+                <button class="btn btn-outline" onclick="logout()" style="width: 100%;">Sign Out</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- ONBOARDING -->
+            <section id="onboarding" class="screen">
+                <div class="hero-top">
+                    <div class="logo">Local<span>|</span>Boost</div>
+                    <p style="opacity: 0.6; font-size: 12px; margin-top: 8px; letter-spacing: 2px;">DISCOVER · SUPPORT · GROW LOCAL</p>
+                </div>
+                <div class="hero-bottom">
+                    <div>
+                        <div class="feature-item">
+                            <div class="feature-icon">📍</div>
+                            <div>
+                                <h3 style="font-weight: 800;">Discover Nearby</h3>
+                                <p style="color: var(--muted); font-size: 14px;">Find local shops, cafes & services within your neighbourhood instantly.</p>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">⚡</div>
+                            <div>
+                                <h3 style="font-weight: 800;">Exclusive Deals</h3>
+                                <p style="color: var(--muted); font-size: 14px;">Get real-time offers and promotions from boosted businesses nearby.</p>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">👥</div>
+                            <div>
+                                <h3 style="font-weight: 800;">Support Local</h3>
+                                <p style="color: var(--muted); font-size: 14px;">Help small businesses thrive by sharing their listings.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <button class="btn btn-primary" onclick="navigateTo('auth')">Get Started ➔</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AUTH -->
+            <section id="auth" class="screen">
+                <div class="auth-container">
+                    <div class="logo" style="margin-bottom: 8px;">Local<span>|</span>Boost</div>
+                    <h1 style="margin-bottom: 32px;">Welcome back</h1>
+                    <div class="input-group">
+                        <label>Email Address</label>
+                        <input type="email" id="auth-email" placeholder="name@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="auth-password" placeholder="••••••••">
+                    </div>
+                    <button class="btn btn-primary" id="login-btn" onclick="login()">Sign In</button>
+                    <p style="text-align: center; margin-top: 24px; color: var(--muted); font-size: 14px;">
+                        Don't have an account? <span style="color: var(--primary); font-weight: 800; cursor: pointer;">Sign up</span>
+                    </p>
+                    <div style="margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border);">
+                        <button class="btn btn-outline" onclick="navigateTo('businessDashboard')">I'm a Business Owner</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CUSTOMER HOME -->
+            <section id="customerHome" class="screen">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <div class="logo" style="font-size: 24px;">Local<span>|</span>Boost</div>
+                    <div class="profile-badge">AK</div>
+                </div>
+
+                <p style="color: var(--muted);">Good morning 👋</p>
+                <h1 style="font-size: 36px; line-height: 1.1; margin-bottom: 24px;">Find local gems nearby</h1>
+
+                <div class="search-bar">
+                    <i>🔍</i>
+                    <input type="text" placeholder="Search businesses, offers..." oninput="handleSearch(this.value)">
+                </div>
+
+                <div class="category-scroll">
+                    <div class="cat-pill active" onclick="filterCategory('All')">All</div>
+                    <div class="cat-pill" onclick="filterCategory('Food')">🍕 Food</div>
+                    <div class="cat-pill" onclick="filterCategory('Services')">✂️ Services</div>
+                    <div class="cat-pill" onclick="filterCategory('Shops')">🛒 Shops</div>
+                    <div class="cat-pill" onclick="filterCategory('Cafes')">☕ Cafes</div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="font-size: 20px; font-weight: 800;">Featured Offers</h2>
+                    <span style="color: var(--primary); font-weight: 700; font-size: 14px;">See all →</span>
+                </div>
+
+                <div style="display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; margin-bottom: 24px; scrollbar-width: none;">
+                    <div class="card" style="min-width: 220px; margin-bottom: 0;">
+                        <div style="height: 120px; background: var(--dark); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 40px;">☕</div>
+                        <div style="margin-top: 16px;">
+                            <h4 style="font-weight: 800;">Brew & Bloom</h4>
+                            <p style="font-size: 12px; color: var(--muted);">500m • Cafe</p>
+                            <span style="display: inline-block; margin-top: 8px; background: #FDF2F0; color: var(--primary); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;">⚡ 20% OFF</span>
+                        </div>
+                    </div>
+                    <div class="card" style="min-width: 220px; margin-bottom: 0;">
+                        <div style="height: 120px; background: #E8F5E9; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 40px;">🥦</div>
+                        <div style="margin-top: 16px;">
+                            <h4 style="font-weight: 800;">Fresh Mornings</h4>
+                            <p style="font-size: 12px; color: var(--muted);">0.8km • Grocer</p>
+                            <span style="display: inline-block; margin-top: 8px; background: #E8F5E9; color: #2E7D32; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;">⚡ BOGO DEAL</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="font-size: 20px; font-weight: 800;">Nearby</h2>
+                    <span style="color: var(--primary); font-weight: 700; font-size: 14px;">Map view →</span>
+                </div>
+
+                <div id="nearby-list">
+                    <!-- Dynamic List -->
+                </div>
+            </section>
+
+            <!-- BUSINESS DASHBOARD -->
+            <section id="businessDashboard" class="screen">
+                <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <div>
+                        <p style="font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Business Center</p>
+                        <h1 id="biz-name" style="font-size: 24px;">Brew & Bloom Coffee</h1>
+                    </div>
+                    <div class="profile-badge" style="background: var(--primary); color: white;">BB</div>
+                </header>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon" style="background: #E8F5E9; color: #4CAF50;">📈</div>
+                            <span style="color: #4CAF50; font-size: 12px; font-weight: 800;">+12%</span>
+                        </div>
+                        <h2 style="font-size: 24px; font-weight: 800;">₹42.5k</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Monthly Sales</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon" style="background: #E3F2FD; color: var(--primary-blue);">👤</div>
+                            <span style="color: var(--primary-blue); font-size: 12px; font-weight: 800;">+24</span>
+                        </div>
+                        <h2 style="font-size: 24px; font-weight: 800;">842</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Total Leads</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon" style="background: #FFF3E0; color: var(--primary);">📍</div>
+                            <span style="color: var(--primary); font-size: 12px; font-weight: 800;">+8%</span>
+                        </div>
+                        <h2 style="font-size: 24px; font-weight: 800;">1.2k</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Store Visits</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon" style="background: #FFF9C4; color: #FBC02D;">⭐</div>
+                            <span style="color: #FBC02D; font-size: 12px; font-weight: 800;">4.9</span>
+                        </div>
+                        <h2 style="font-size: 24px; font-weight: 800;">4.9</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Avg Rating</p>
+                    </div>
+                </div>
+
+                <label>QUICK ACTIONS</label>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;">
+                    <div class="nav-item" onclick="navigateTo('createCampaign')">
+                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: rgba(255,87,51,0.1); color: var(--primary); font-size: 24px;">📢</div>
+                        <span style="font-size: 12px; color: var(--text);">Boost Ad</span>
+                    </div>
+                    <div class="nav-item">
+                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: rgba(30,58,138,0.1); color: var(--primary-blue); font-size: 24px;">📊</div>
+                        <span style="font-size: 12px; color: var(--text);">Analytics</span>
+                    </div>
+                    <div class="nav-item" onclick="openInventoryModal()">
+                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: #E8F5E9; color: #4CAF50; font-size: 24px;">📦</div>
+                        <span style="font-size: 12px; color: var(--text);">Add Item</span>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Active Campaign</h3>
+                <div class="campaign-card">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <div style="width: 8px; height: 8px; background: #4CAF50; border-radius: 50%;"></div>
+                        <span style="font-size: 12px; font-weight: 800;">LIVE NOW</span>
+                    </div>
+                    <h4 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Weekend Coffee Rush</h4>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.8;">
+                        <span>Estimated Reach: 4.5k</span>
+                        <span>2 Days Left</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px;">
+                    <h3 style="font-size: 18px; font-weight: 800;">Real-Time Inventory</h3>
+                    <span id="live-dot" style="color: #4CAF50; font-size: 11px; font-weight: 800;">● LIVE SYNC</span>
+                </div>
+                <div id="inventory-list-biz"></div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px;">
+                    <h3 style="font-size: 18px; font-weight: 800;">Recent Reviews</h3>
+                    <span style="color: var(--primary-blue); font-weight: 700; font-size: 12px;">See All</span>
+                </div>
+                <div class="card">
+                    <div style="display: flex; gap: 12px;">
+                        <div class="profile-badge">SJ</div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <b>Sarah Johnson</b>
+                                <span style="color: #FBC02D;">⭐⭐⭐⭐⭐</span>
+                            </div>
+                            <p style="font-size: 13px; margin-top: 4px;">Best espresso in the area! The vibe is amazing.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CREATE CAMPAIGN -->
+            <section id="createCampaign" class="screen">
+                <header style="margin-bottom: 32px;">
+                    <span onclick="navigateTo('businessDashboard')" style="cursor: pointer; color: var(--primary); font-weight: 800;">← Back</span>
+                    <h1 style="margin-top: 12px;">Create Campaign</h1>
+                </header>
+                <div class="input-group">
+                    <label>Campaign Title</label>
+                    <input type="text" id="camp-title" placeholder="e.g. Summer Special">
+                </div>
+                <div class="input-group">
+                    <label>Description</label>
+                    <input type="text" id="camp-desc" placeholder="What's the offer?">
+                </div>
+                <div class="input-group">
+                    <label>Target Area (km)</label>
+                    <input type="number" id="camp-radius" value="5">
+                </div>
+                <button class="btn btn-primary" onclick="createCampaign()">Launch Campaign 🚀</button>
+            </section>
+
+            <!-- DEALS -->
+            <section id="deals" class="screen">
+                <h1 style="margin-bottom: 24px;">Exclusive Deals</h1>
+                <div class="campaign-card" style="background: var(--primary); margin-bottom: 20px;">
+                    <h3 style="font-size: 24px; font-weight: 800;">Weekend BOGO</h3>
+                    <p style="opacity: 0.9;">Buy one Get one free on all cafes in Sector 12. Valid till Sunday.</p>
+                </div>
+                <div id="deals-list">
+                    <div class="card" style="display: flex; gap: 16px; align-items: center;">
+                        <div style="width: 60px; height: 60px; border-radius: 12px; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 30px;">🍕</div>
+                        <div style="flex: 1;">
+                            <h4 style="font-weight: 800;">Pizzeria Roma</h4>
+                            <p style="font-size: 13px; color: var(--muted);">Free Garlic Bread on orders above ₹500</p>
+                        </div>
+                        <span style="color: var(--primary); font-weight: 800;">GET</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROFILE -->
+            <section id="profile" class="screen">
+                <div style="text-align: center; margin-top: 40px; margin-bottom: 40px;">
+                    <div class="profile-badge" style="width: 100px; height: 100px; font-size: 32px; margin: 0 auto 16px;">AK</div>
+                    <h2 id="profile-name-text">Abhishek Kumar</h2>
+                    <p id="profile-email-text" style="color: var(--muted);">customer@localboost.com</p>
+                </div>
+
+                <div class="card" style="padding: 0;">
+                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
+                        <span>👤 Edit Profile</span>
+                        <span>›</span>
+                    </div>
+                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
+                        <span>📍 Saved Locations</span>
+                        <span>›</span>
+                    </div>
+                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
+                        <span>⭐ My Reviews</span>
+                        <span>›</span>
+                    </div>
+                    <div class="list-item" style="padding: 20px; cursor: pointer;" onclick="logout()">
+                        <span style="color: #EF4444;">🚪 Sign Out</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="navigateTo('customerHome')"><i>🏠</i>Home</div>
+            <div class="nav-item" onclick="navigateTo('deals')"><i>⚡</i>Deals</div>
+            <div class="nav-item" onclick="navigateTo('businessDashboard')"><i>📊</i>Biz</div>
+            <div class="nav-item" onclick="navigateTo('profile')"><i>👤</i>Profile</div>
+        </nav>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="inv-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+        <div class="card" style="width: 100%; max-width: 400px;">
+            <h2 style="margin-bottom: 20px;">Add Inventory Item</h2>
+            <input type="text" id="new-item-name" placeholder="Item Name" style="margin-bottom: 12px;">
+            <input type="text" id="new-item-qty" placeholder="Quantity (e.g. 50kg)" style="margin-bottom: 20px;">
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="addItem()">Add Item</button>
+                <button class="btn btn-outline" onclick="closeInventoryModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiyElgsajUXtPHnLL3k6V7Qjvd5QdStu4",
+            authDomain: "localbusinesspromotionapp.firebaseapp.com",
+            projectId: "localbusinesspromotionapp",
+            storageBucket: "localbusinesspromotionapp.firebasestorage.app",
+            messagingSenderId: "759104636338",
+            appId: "1:759104636338:web:d153ca72a870e8353390ab",
+            measurementId: "G-3TMPPNT2GV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // DATA STATE
+        let businesses = [
+            { name: "Brew & Bloom Coffee", desc: "Cafe • 500m away", rating: 4.9, icon: "☕", cat: "Cafes" },
+            { name: "Pizzeria Roma", desc: "Restaurant • 0.7km", rating: 4.6, icon: "🍕", cat: "Food" },
+            { name: "Fresh Mornings", desc: "Grocery • 0.8km", rating: 4.5, icon: "🛒", cat: "Shops" },
+            { name: "CareFirst Pharmacy", desc: "Health • 1.1km", rating: 4.7, icon: "Services" },
+            { name: "Petal Bakery", desc: "Bakery • 1.3km", rating: 4.8, icon: "🧁", cat: "Food" }
+        ];
+
+        // ROUTING
+        window.navigateTo = (id) => {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.toggle('active', item.innerText.toLowerCase().includes(id.replace('Home','').replace('Dashboard','').toLowerCase()));
+            });
+            window.scrollTo(0,0);
+        };
+
+        // AUTH
+        window.login = async () => {
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-password').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (e) { alert(e.message); }
+        };
+
+        window.logout = () => signOut(auth);
+
+        onAuthStateChanged(auth, (user) => {
+            document.getElementById('loading').style.display = 'none';
+            if (user) {
+                navigateTo('customerHome');
+                startBizSync(user.uid);
+            } else {
+                navigateTo('onboarding');
+            }
+        });
+
+        // CUSTOMER HOME LOGIC
+        window.renderNearby = (list) => {
+            const container = document.getElementById('nearby-list');
+            container.innerHTML = list.map(item => `
+                <div class="card" style="display: flex; gap: 16px; align-items: center; padding: 12px;">
+                    <div style="width: 56px; height: 56px; border-radius: 16px; background: #FDF2F0; display: flex; align-items: center; justify-content: center; font-size: 24px;">${item.icon}</div>
+                    <div style="flex: 1;">
+                        <b style="display: block;">${item.name}</b>
+                        <span style="font-size: 13px; color: var(--muted);">${item.desc}</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: var(--primary); font-weight: 800;">★ ${item.rating}</div>
+                        <span style="font-size: 11px; color: #4CAF50;">Open now</span>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.filterCategory = (cat) => {
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.innerText.includes(cat)));
+            const filtered = cat === 'All' ? businesses : businesses.filter(b => b.cat === cat || b.desc.includes(cat));
+            renderNearby(filtered);
+        };
+
+        window.handleSearch = (query) => {
+            const filtered = businesses.filter(b => b.name.toLowerCase().includes(query.toLowerCase()));
+            renderNearby(filtered);
+        };
+
+        // BUSINESS LOGIC
+        function startBizSync(uid) {
+            const invRef = collection(db, "businesses", uid, "inventory");
+            onSnapshot(invRef, (snapshot) => {
+                const list = document.getElementById('inventory-list-biz');
+                list.innerHTML = '';
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    list.innerHTML += `
+                        <div class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px;">
+                            <div><b>${data.name}</b><br><small style="color:var(--muted)">${data.quantity}</small></div>
+                            <span style="font-size: 11px; font-weight: 800; color: #4CAF50;">ACTIVE</span>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        window.openInventoryModal = () => document.getElementById('inv-modal').style.display = 'flex';
+        window.closeInventoryModal = () => document.getElementById('inv-modal').style.display = 'none';
+
+        window.addItem = async () => {
+            const name = document.getElementById('new-item-name').value;
+            const qty = document.getElementById('new-item-qty').value;
+            if (name && qty) {
+                await addDoc(collection(db, "businesses", auth.currentUser.uid, "inventory"), {
+                    name, quantity: qty, status: "Active", timestamp: Date.now()
+                });
+                closeInventoryModal();
+                document.getElementById('new-item-name').value = '';
+                document.getElementById('new-item-qty').value = '';
+            }
+        };
+
+        window.createCampaign = async () => {
+            alert("Campaign launched successfully! 🚀");
+            navigateTo('businessDashboard');
+        };
+
+        // Initial Render
+        renderNearby(businesses);
+    </script>
+</body>
+</html>

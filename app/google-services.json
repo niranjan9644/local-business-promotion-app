@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "759104636338",
+    "project_id": "localbusinesspromotionapp",
+    "storage_bucket": "localbusinesspromotionapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:759104636338:android:5e0fd370be123b5a3390ab",
+        "android_client_info": {
+          "package_name": "com.example.localbusinesspromotionapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApNhpGsD2Gjl5t_Fldy9UqMMQEwynFWdY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
