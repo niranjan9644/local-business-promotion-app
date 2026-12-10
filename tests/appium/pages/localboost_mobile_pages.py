@@ -9,19 +9,20 @@ from tests.appium.pages.base_mobile_page import BaseMobilePage
 
 class OnboardingAndAuthPage(BaseMobilePage):
     def advance_past_splash_and_onboarding(self) -> str:
-        # Wait briefly for Splash -> Onboarding auto-transition
+        if self.find_edit_texts() or self.find_by_text_contains("Select your portal"):
+            return self.page_source()
         WebDriverWait(self.driver, 10).until(
             lambda d: len(d.page_source or "") > 100
         )
         for _ in range(4):
+            if self.find_edit_texts() or self.find_by_text_contains("Select your portal"):
+                break
             if self.click_text_if_present("Skip"):
                 break
             if self.click_text_if_present("Get Started"):
                 break
             if self.click_text_if_present("Next"):
                 continue
-            if self.find_by_text_contains("Select your portal"):
-                break
         return self.page_source()
 
     def open_shopper_signin(self) -> bool:

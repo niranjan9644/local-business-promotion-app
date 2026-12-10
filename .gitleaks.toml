@@ -1,0 +1,16 @@
+title = "LocalBoost Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Firebase Android client google-services.json contains public client project identifiers, not private credentials"
+paths = [
+  '''(^|/)google-services\.json$''',
+]
+
+[[allowlists]]
+description = "CI static build placeholder key when NEXT_PUBLIC_FIREBASE_API_KEY secret is unset"
+regexes = [
+  '''AIzaSyCIPlaceholderKeyForStaticBuildOnly''',
+]

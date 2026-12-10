@@ -27,5 +27,5 @@ def create_android_driver(cfg: AppiumConfig) -> webdriver.Remote:
             opts.app = cfg.apk_path
 
     driver = webdriver.Remote(cfg.server_url, options=opts)
-    driver.implicitly_wait(3)
+    driver.implicitly_wait(0)
     return driver

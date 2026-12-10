@@ -146,19 +146,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            adb wait-for-device
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            nohup appium --address 127.0.0.1 --port 4723 --relaxed-security > appium_server.log 2>&1 &
-            for i in $(seq 1 25); do
-              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
-                echo "Appium server healthy"
-                break
-              fi
-              sleep 2
-            done
-            curl -sf http://127.0.0.1:4723/status
-            TEST_ENV=GitHub-Actions APPIUM_REPORT_DIR="${GITHUB_WORKSPACE}/Test Results/appium" python tests/appium/runners/run_appium_suite.py
+          script: bash tests/appium/runners/ci_emulator_run.sh
 
       - name: Upload Appium Report Artifacts
         if: always()
@@ -276,7 +264,7 @@ jobs:
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o gitleaks.tar.gz
           tar -xzf gitleaks.tar.gz gitleaks
-          ./gitleaks detect --source . --no-git --verbose
+          ./gitleaks detect --source . --no-git --config .gitleaks.toml --verbose
 
       - name: Run Trivy Filesystem Vulnerability Scan
         uses: aquasecurity/trivy-action@v0.36.0
