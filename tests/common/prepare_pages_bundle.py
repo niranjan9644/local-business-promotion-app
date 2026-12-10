@@ -42,11 +42,20 @@ def main() -> int:
         ignore=shutil.ignore_patterns(".next", "out", "node_modules", "*.tsbuildinfo"),
         dirs_exist_ok=True,
     )
-    # Symlink node_modules for fast CI build if already installed
+    # Symlink node_modules for fast CI build if already installed (junction fallback on Windows)
     src_nm = src_web / "node_modules"
     dst_nm = stage_dir / "node_modules"
     if src_nm.exists() and not dst_nm.exists():
-        os.symlink(src_nm, dst_nm, target_is_directory=True)
+        try:
+            os.symlink(src_nm, dst_nm, target_is_directory=True)
+        except OSError:
+            try:
+                if os.name == "nt":
+                    subprocess.run(["cmd", "/c", "mklink", "/J", str(dst_nm), str(src_nm)], check=True)
+                else:
+                    shutil.copytree(src_nm, dst_nm, symlinks=True)
+            except Exception:
+                shutil.copytree(src_nm, dst_nm, symlinks=True)
 
     # Remove server-only API routes in the static export staging copy (GitHub Pages has no Node runtime)
     api_dir = stage_dir / "src" / "app" / "api"
@@ -60,13 +69,15 @@ def main() -> int:
             continue
         content = target.read_text(encoding="utf-8")
         if "generateStaticParams" not in content:
-            # If the dynamic page is marked 'use client', extract a wrapper or skip if Server Component
-            if content.lstrip().startswith("'use client'") or content.lstrip().startswith('"use client"'):
+            is_client = bool(
+                re.match(r"^(?:\s*//[^\n]*\n|\s*/\*[\s\S]*?\*/|\s)*['\"]use client['\"]", content)
+            )
+            if is_client:
                 client_file = target.parent / "ClientPage.tsx"
                 client_file.write_text(content, encoding="utf-8")
                 target.write_text(
                     f"import React from 'react';\nimport ClientPage from './ClientPage';\n{fn_code}"
-                    "export default function ExportWrapper(props: any) { return <ClientPage {...props} />; }\n",
+                    "export default function ExportWrapper() { return <ClientPage />; }\n",
                     encoding="utf-8",
                 )
             else:
@@ -90,7 +101,7 @@ export default nextConfig;
         encoding="utf-8",
     )
 
-    subprocess.run(["npm", "run", "build"], cwd=stage_dir, check=True)
+    subprocess.run(["npm", "run", "build"], cwd=stage_dir, check=True, shell=(os.name == "nt"))
 
     out_dir = stage_dir / "out"
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
