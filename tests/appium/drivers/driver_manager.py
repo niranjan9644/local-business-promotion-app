@@ -17,6 +17,9 @@ def create_android_driver(cfg: AppiumConfig) -> webdriver.Remote:
     opts.new_command_timeout = cfg.command_timeout
     opts.auto_grant_permissions = True
     opts.no_reset = False
+    opts.set_capability("appium:appWaitActivity", "*")
+    opts.set_capability("appium:uiautomator2ServerInstallTimeout", 60000)
+    opts.set_capability("appium:adbExecTimeout", 45000)
     if cfg.apk_path:
         from pathlib import Path
 

@@ -123,7 +123,7 @@ jobs:
       - name: Install Python & Appium Server + UiAutomator2
         run: |
           python -m pip install --upgrade pip && pip install -r tests/requirements.txt
-          npm install -g appium@2.11.5
+          npm install -g appium@4.1.0
           appium driver install uiautomator2
 
       - name: Build Debug APK & Run Android JUnit Tests
@@ -279,7 +279,7 @@ jobs:
           ./gitleaks detect --source . --no-git --verbose
 
       - name: Run Trivy Filesystem Vulnerability Scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -376,7 +376,7 @@ jobs:
       - name: Export Static Web App + Embed Live QA Reports
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}
-        run: python tests/common/prepare_pages_bundle.py reports
+        run: python3 tests/common/prepare_pages_bundle.py reports
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

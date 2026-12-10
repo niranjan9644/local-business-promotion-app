@@ -46,11 +46,24 @@ def android_env_meta(driver, cfg: AppiumConfig):
     except Exception:
         ver = "Android CI"
     try:
-        # Execute real Gradle JUnit tests once for native unit test validation
+        # Read native Gradle testDebugUnitTest XML results if already run in CI, else run Gradle JUnit
+        import glob
+        import xml.etree.ElementTree as ET
+
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-        gradlew = os.path.join(repo_root, "gradlew.bat" if os.name == "nt" else "gradlew")
-        res = subprocess.run([gradlew, "testDebugUnitTest", "--no-daemon"], cwd=repo_root, capture_output=True, text=True, timeout=180)
-        junit_ok = res.returncode == 0
+        xml_files = glob.glob(os.path.join(repo_root, "app", "build", "test-results", "testDebugUnitTest", "TEST-*.xml"))
+        if not xml_files:
+            gradlew = os.path.join(repo_root, "gradlew.bat" if os.name == "nt" else "gradlew")
+            res = subprocess.run([gradlew, "testDebugUnitTest", "--no-daemon"], cwd=repo_root, capture_output=True, text=True, timeout=180)
+            junit_ok = res.returncode == 0
+        else:
+            total_tests = 0
+            bad_tests = 0
+            for xf in xml_files:
+                root = ET.parse(xf).getroot()
+                total_tests += int(root.attrib.get("tests", 0))
+                bad_tests += int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0))
+            junit_ok = total_tests > 0 and bad_tests == 0
     except Exception:
         junit_ok = False
     return {"android_version": ver, "junit_ok": junit_ok}
