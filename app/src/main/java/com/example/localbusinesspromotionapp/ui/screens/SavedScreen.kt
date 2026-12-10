@@ -61,9 +61,32 @@ fun SavedScreen(navController: NavController, viewModel: SavedViewModel = viewMo
                         Text("Error: ${state.message}", color = Color.Red, modifier = Modifier.padding(16.dp))
                     }
                     is SavedState.Success -> {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            items(state.savedPlaces) { item ->
-                                SavedBusinessRow(item)
+                        if (state.savedPlaces.isEmpty()) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(32.dp).fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("❤️", fontSize = 44.sp)
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text("No Saved Places Yet", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text("Tap the ❤️ icon on any business card to save your favourite local spots here for instant access!", color = Color.Gray, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                }
+                            }
+                        } else {
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                items(state.savedPlaces) { item ->
+                                    SavedBusinessRow(item, onRemoveClick = {
+                                        com.example.localbusinesspromotionapp.data.local.UserSessionManager.toggleFavorite(context, item.id)
+                                        viewModel.fetchSavedPlaces()
+                                    })
+                                }
                             }
                         }
                     }
@@ -74,7 +97,13 @@ fun SavedScreen(navController: NavController, viewModel: SavedViewModel = viewMo
 }
 
 @Composable
-fun SavedBusinessRow(item: SavedItemModel) {
+fun SavedBusinessRow(item: SavedItemModel, onRemoveClick: () -> Unit = {}) {
+    val bgColor = try {
+        Color(android.graphics.Color.parseColor(item.iconBgHex))
+    } catch (_: Exception) {
+        Color(0xFF0A1128)
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -89,7 +118,7 @@ fun SavedBusinessRow(item: SavedItemModel) {
                 modifier = Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(android.graphics.Color.parseColor(item.iconBgHex))),
+                    .background(bgColor),
                 contentAlignment = Alignment.Center
             ) {
                 Text(item.icon, fontSize = 24.sp)
@@ -108,8 +137,8 @@ fun SavedBusinessRow(item: SavedItemModel) {
                     )
                 }
             }
-            IconButton(onClick = { }) {
-                Icon(Icons.Default.Favorite, contentDescription = null, tint = LocalBoostOrange)
+            IconButton(onClick = onRemoveClick) {
+                Icon(Icons.Default.Favorite, contentDescription = "Remove Favourite", tint = LocalBoostOrange)
             }
         }
     }

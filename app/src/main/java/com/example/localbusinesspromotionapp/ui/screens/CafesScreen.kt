@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,37 +18,49 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
+import com.example.localbusinesspromotionapp.data.models.Business
+import com.example.localbusinesspromotionapp.ui.theme.BackgroundCream
+import com.example.localbusinesspromotionapp.ui.theme.NavyHeaderGradient
+import com.example.localbusinesspromotionapp.ui.theme.TextDarkGray
+import com.example.localbusinesspromotionapp.ui.theme.TextMutedGray
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CafesScreen(navController: NavController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val city = remember { com.example.localbusinesspromotionapp.data.local.UserSessionManager.getUserLocation(context) }
+    val bizRepo = remember { com.example.localbusinesspromotionapp.data.BusinessesRepository() }
+    val cafeItems = remember(city) {
+        bizRepo.hardcodedBusinessesForCity(city).filter {
+            it.category.equals("Cafes", ignoreCase = true) || it.category.contains("Coffee", ignoreCase = true) || it.category.contains("Tea", ignoreCase = true)
+        }.ifEmpty { bizRepo.hardcodedBusinessesForCity("Chennai").filter { it.category.equals("Cafes", ignoreCase = true) } }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cafes & Coffee", fontWeight = FontWeight.Bold) },
+                title = { Text("Cafes & Coffee", fontWeight = FontWeight.Black, color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = LocalBoostBg,
-                    titleContentColor = Color.Black
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                modifier = Modifier.background(NavyHeaderGradient)
             )
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LocalBoostBg)
+                .background(BackgroundCream)
                 .padding(padding)
         ) {
             item {
@@ -57,29 +69,21 @@ fun CafesScreen(navController: NavController) {
                         "Your daily brew",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color.Black
+                        color = TextDarkGray
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        "Discover the best coffee spots and relaxing cafes.",
-                        color = Color.Gray,
+                        "Discover specialty espresso bars, artisan roasters, and cozy study spots.",
+                        color = TextMutedGray,
                         fontSize = 14.sp
                     )
                 }
             }
 
-            val cafeItems = listOf(
-                NearbyItem("Brew & Bloom", "Artisan Coffee • 500m", 4.9, "☕"),
-                NearbyItem("The Daily Grind", "Espresso Bar • 1.2km", 4.7, "☕"),
-                NearbyItem("Morning Glory", "Cafe & Breakfast • 2.0km", 4.6, "🥐"),
-                NearbyItem("Matcha Magic", "Specialty Teas • 1.5km", 4.8, "🍵"),
-                NearbyItem("Bean & Leaf", "Coffee Roasters • 3.2km", 4.5, "☕")
-            )
-
-            items(cafeItems) { item ->
-                NearbyRow(item = item, navController = navController)
+            items(cafeItems) { business ->
+                ReferenceBusinessRow(business = business, navController = navController)
             }
-            
+
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }

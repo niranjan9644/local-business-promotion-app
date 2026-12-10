@@ -1,0 +1,19 @@
+config:
+  target: "{{ $processEnvironment.BASE_URL || 'http://127.0.0.1:3000' }}"
+  phases:
+    - duration: 60
+      arrivalRate: 20
+      rampTo: 100
+      name: Baseline Load (100 concurrent profile)
+    - duration: 30
+      arrivalRate: 100
+      rampTo: 500
+      name: Spike Test (100 -> 500 peak)
+scenarios:
+  - name: LocalBoost Core Web & API Flow
+    flow:
+      - get: { url: "/" }
+      - get: { url: "/explore" }
+      - get: { url: "/deals" }
+      - get: { url: "/api/businesses?lat=13.0827&lng=80.2707&radiusKm=60" }
+      - get: { url: "/api/offers" }

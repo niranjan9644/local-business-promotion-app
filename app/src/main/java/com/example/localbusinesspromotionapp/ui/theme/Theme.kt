@@ -1,6 +1,5 @@
 package com.example.localbusinesspromotionapp.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,33 +11,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryBlueLight,
-    secondary = SecondaryOrange,
-    background = Color(0xFF111827),
-    surface = Color(0xFF1F2937),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onBackground = Color.White,
-    onSurface = Color.White
-)
-
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryBlue,
-    secondary = SecondaryOrange,
-    background = BackgroundGray,
-    surface = Color.White,
+    primary = PrimaryOrange,
+    secondary = PrimaryOrange,
+    background = BackgroundCream,
+    surface = CardWhite,
     onPrimary = Color.White,
     onSecondary = Color.White,
     onBackground = TextDarkGray,
     onSurface = TextDarkGray
 )
 
+private val DarkColorScheme = darkColorScheme(
+    primary = PrimaryOrange,
+    secondary = PrimaryOrange,
+    background = NavyGradientStart,
+    surface = Color(0xFF181B20),
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onBackground = Color.White,
+    onSurface = Color.White
+)
+
 @Composable
 fun LocalBusinessPromotionAppTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = false, // Default to light mode so text fields always render dark black text
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -46,7 +44,6 @@ fun LocalBusinessPromotionAppTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

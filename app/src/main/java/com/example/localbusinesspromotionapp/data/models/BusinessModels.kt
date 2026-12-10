@@ -8,7 +8,8 @@ data class BusinessDashboardData(
     val storeVisits: StatModel,
     val avgRating: StatModel,
     val activeCampaign: CampaignModel?,
-    val recentReview: ReviewModel?
+    val recentReview: ReviewModel?,
+    val subscriptionTier: String = "free"
 )
 
 data class StatModel(

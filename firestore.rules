@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─────────────────────────────────────
+    // Helper Functions
+    // ─────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+    function isBusinessOwner(businessId) {
+      return isAuthenticated() && request.auth.uid == businessId;
+    }
+
+    // ─────────────────────────────────────
+    // Users Collection
+    // /users/{userId}
+    // ─────────────────────────────────────
+    match /users/{userId} {
+      // Public read of basic profile (name, role); full write only by owner
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId);
+
+      match /{allPaths=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // ─────────────────────────────────────
+    // Businesses Collection
+    // /businesses/{businessId}
+    // businessId == ownerUid
+    // ─────────────────────────────────────
+    match /businesses/{businessId} {
+      // Any authenticated user can read business listings
+      allow read: if isAuthenticated();
+      // Only the owner (same UID as businessId) can write
+      allow write: if isBusinessOwner(businessId);
+
+      // Inventory subcollection
+      match /inventory/{itemId} {
+        allow read: if isAuthenticated();
+        allow write: if isBusinessOwner(businessId);
+      }
+
+      // Customers subcollection — private to owner
+      match /customers/{customerId} {
+        allow read, write: if isBusinessOwner(businessId);
+      }
+    }
+
+    // ─────────────────────────────────────
+    // Offers Collection
+    // /offers/{offerId}
+    // ─────────────────────────────────────
+    match /offers/{offerId} {
+      // Any authenticated user can read active offers
+      allow read: if isAuthenticated();
+      // Owner (businessId == auth.uid) can create/update their own offers
+      allow create: if isAuthenticated()
+        && request.resource.data.businessId == request.auth.uid;
+      allow update, delete: if isAuthenticated()
+        && resource.data.businessId == request.auth.uid;
+    }
+
+    // ─────────────────────────────────────
+    // Redemptions Collection
+    // /redemptions/{redemptionId}
+    // ─────────────────────────────────────
+    match /redemptions/{redemptionId} {
+      // Authenticated customers can create a redemption
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+      // Only the business owner (whose businessId matches) can read
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.businessId == request.auth.uid
+      );
+      // Redemptions cannot be updated or deleted
+      allow update, delete: if false;
+    }
+
+    // ─────────────────────────────────────
+    // Analytics Events Collection
+    // /analytics_events/{eventId}
+    // ─────────────────────────────────────
+    match /analytics_events/{eventId} {
+      // Any authenticated user can write events
+      allow create: if isAuthenticated();
+      // Only the business that owns the event can read
+      allow read: if isAuthenticated()
+        && resource.data.businessId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ─────────────────────────────────────
+    // Reviews Collection
+    // /reviews/{reviewId}
+    // ─────────────────────────────────────
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.authorUid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.authorUid == request.auth.uid;
+    }
+
+    // ─────────────────────────────────────
+    // OTP Verifications (Cloud Functions Admin SDK Only)
+    // ─────────────────────────────────────
+    match /otp_verifications/{email} {
+      allow read, write: if false;
+    }
+  }
+}

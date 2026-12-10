@@ -29,7 +29,7 @@ class SavedViewModel(application: Application) : AndroidViewModel(application) {
     fun fetchSavedPlaces() {
         viewModelScope.launch {
             _savedState.value = SavedState.Loading
-            val result = repository.getSavedItems()
+            val result = repository.getSavedItems(getApplication())
             result.onSuccess {
                 _savedState.value = SavedState.Success(it)
             }.onFailure {

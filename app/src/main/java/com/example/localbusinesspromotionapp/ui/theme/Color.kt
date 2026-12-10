@@ -1,18 +1,45 @@
 package com.example.localbusinesspromotionapp.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-val PrimaryBlue = Color(0xFF1E3A8A)
-val SecondaryOrange = Color(0xFFF97316)
-val BackgroundGray = Color(0xFFF3F4F6)
+// Scoped 17-Screen MVP Refined Design Palette
+val NavyGradientStart = Color(0xFF12122B)
+val NavyGradientEnd = Color(0xFF1A1A3D)
+val PrimaryOrange = Color(0xFFF0632E)
+val PrimaryOrangeHover = Color(0xFFD8521F)
+val PrimaryOrangeBg = Color(0x26F0632E) // ~15% Opacity Orange Tint behind icon tiles
+
+val ChampagneGold = Color(0xFFD4AF37) // Reserved strictly for FEATURED/PREMIUM badges
+
+val NavyIconTile = Color(0xFF12122B)
+val BackgroundCream = Color(0xFFFBF7F0) // Warm Ivory
+val CardWhite = Color(0xFFFFFFFF)
+val CardBorder = Color(0xFFE5E7EB)
+
 val TextDarkGray = Color(0xFF111827)
+val TextMutedGray = Color(0xFF6B7280)
+val TextLightGray = Color(0xFF9CA3AF)
+val LiveEmerald = Color(0xFF10B981)
 
-val PrimaryBlueLight = Color(0xFF3B82F6)
-val PrimaryBlueDark = Color(0xFF1E3A8A)
+// Shared Brush Gradient for Deep Navy Headers
+val NavyHeaderGradient = Brush.verticalGradient(
+    colors = listOf(NavyGradientStart, NavyGradientEnd)
+)
 
-val SecondaryOrangeLight = Color(0xFFFB923C)
-
-val LocalBoostOrange = Color(0xFFFF5733)
+// Legacy Aliases for Backwards Compatibility
+val LocalBoostOrange = PrimaryOrange
 val LocalBoostHeaderBg = Color(0xFFFDF2F0)
-val LocalBoostDarkBg = Color(0xFF141414)
-val LocalBoostBg = Color(0xFFF9F7F2)
+val LocalBoostDarkBg = NavyGradientStart
+val LocalBoostBg = BackgroundCream
+val PrimaryBlue = NavyGradientStart
+val SecondaryOrange = PrimaryOrange
+val ElectricEmber = PrimaryOrange
+val CyberEmerald = LiveEmerald
+val DeepObsidian = NavyGradientStart
+val DeepObsidianCard = Color(0xFF181B20)
+val WarmCreamBg = BackgroundCream
+val PureWhite = CardWhite
+val FrostedCardBorder = CardBorder
+val CharcoalObsidian = TextDarkGray
+val SlateGray = TextMutedGray

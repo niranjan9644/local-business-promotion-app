@@ -1,12 +1,14 @@
 package com.example.localbusinesspromotionapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -56,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -66,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -73,8 +77,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.localbusinesspromotionapp.navigation.Screen
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
-import com.example.localbusinesspromotionapp.ui.theme.PrimaryBlue
+import com.example.localbusinesspromotionapp.ui.components.CustomerBottomNav
+import com.example.localbusinesspromotionapp.ui.theme.CharcoalObsidian
+import com.example.localbusinesspromotionapp.ui.theme.CyberEmerald
+import com.example.localbusinesspromotionapp.ui.theme.DeepObsidian
+import com.example.localbusinesspromotionapp.ui.theme.ElectricEmber
+import com.example.localbusinesspromotionapp.ui.theme.FrostedCardBorder
+import com.example.localbusinesspromotionapp.ui.theme.PureWhite
+import com.example.localbusinesspromotionapp.ui.theme.SlateGray
+import com.example.localbusinesspromotionapp.ui.theme.WarmCreamBg
 
 data class DirectoryItemData(val name: String, val route: String, val icon: ImageVector)
 
@@ -83,174 +94,146 @@ data class DirectoryItemData(val name: String, val route: String, val icon: Imag
 fun AppDirectoryScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
 
-    val loyaltyItems = listOf(
-        DirectoryItemData("Loyalty Cards", Screen.LoyaltyCards.route, Icons.Default.CreditCard),
-        DirectoryItemData("Rewards Catalog", Screen.RewardsCatalog.route, Icons.Default.Redeem),
-        DirectoryItemData("Point History", Screen.PointHistory.route, Icons.Default.History),
-        DirectoryItemData("Referral Program", Screen.ReferralProgram.route, Icons.Default.GroupAdd)
-    )
-    val communityItems = listOf(
-        DirectoryItemData("Community Feed", Screen.CommunityFeed.route, Icons.Default.RssFeed),
-        DirectoryItemData("Business Stories", Screen.BusinessStories.route, Icons.Default.AutoStories),
-        DirectoryItemData("Local Events", Screen.LocalEvents.route, Icons.Default.Event),
-        DirectoryItemData("Discussion Forum", Screen.DiscussionForum.route, Icons.Default.Forum),
-        DirectoryItemData("Followed Businesses", Screen.FollowedBusinesses.route, Icons.Default.Favorite)
-    )
-    val managementItems = listOf(
-        DirectoryItemData("Inventory", Screen.InventoryManagement.route, Icons.Default.Inventory),
-        DirectoryItemData("Customer Database", Screen.CustomerDatabase.route, Icons.Default.Groups),
-        DirectoryItemData("Promotional Tool", Screen.PromotionalTool.route, Icons.Default.Campaign),
-        DirectoryItemData("Business Verification", Screen.BusinessVerification.route, Icons.Default.VerifiedUser),
-        DirectoryItemData("Booking Management", Screen.BookingManagement.route, Icons.Default.BookOnline),
-        DirectoryItemData("Staff Management", Screen.StaffManagement.route, Icons.Default.Badge),
-        DirectoryItemData("Billing & Invoices", Screen.BillingInvoices.route, Icons.AutoMirrored.Filled.ReceiptLong),
-        DirectoryItemData("Growth Tips", Screen.BusinessGrowthTips.route, Icons.AutoMirrored.Filled.TrendingUp)
-    )
-    val shoppingItems = listOf(
-        DirectoryItemData("Digital Gift Cards", Screen.DigitalGiftCard.route, Icons.Default.CardGiftcard),
-        DirectoryItemData("Cart", Screen.Cart.route, Icons.Default.ShoppingCart),
-        DirectoryItemData("Order History", Screen.OrderHistory.route, Icons.AutoMirrored.Filled.ListAlt),
-        DirectoryItemData("Payment Methods", Screen.PaymentMethods.route, Icons.Default.Payment),
-        DirectoryItemData("QR Scanner", Screen.QRScanner.route, Icons.Default.QrCodeScanner),
-        DirectoryItemData("Voucher Wallet", Screen.VoucherWallet.route, Icons.Default.AccountBalanceWallet)
-    )
-    val supportItems = listOf(
-        DirectoryItemData("Help Center", Screen.HelpCenter.route, Icons.AutoMirrored.Filled.HelpCenter),
-        DirectoryItemData("Live Chat", Screen.LiveChatSupport.route, Icons.AutoMirrored.Filled.Chat),
-        DirectoryItemData("Report Issue", Screen.ReportIssue.route, Icons.Default.Report),
-        DirectoryItemData("User Preferences", Screen.UserPreferences.route, Icons.Default.Settings),
-        DirectoryItemData("AI Discovery", Screen.DiscoveryAI.route, Icons.Default.AutoAwesome),
-        DirectoryItemData("Accessibility", Screen.AccessibilitySettings.route, Icons.Default.Accessibility)
+    val allCategories = listOf(
+        "Loyalty & Rewards" to listOf(
+            DirectoryItemData("Loyalty Cards", Screen.LoyaltyCards.route, Icons.Default.CreditCard),
+            DirectoryItemData("Rewards Catalog", Screen.RewardsCatalog.route, Icons.Default.Redeem),
+            DirectoryItemData("Point History", Screen.PointHistory.route, Icons.Default.History),
+            DirectoryItemData("Referral Program", Screen.ReferralProgram.route, Icons.Default.GroupAdd)
+        ),
+        "Community & Social" to listOf(
+            DirectoryItemData("Community Feed", Screen.CommunityFeed.route, Icons.Default.RssFeed),
+            DirectoryItemData("Business Stories", Screen.BusinessStories.route, Icons.Default.AutoStories),
+            DirectoryItemData("Local Events", Screen.LocalEvents.route, Icons.Default.Event),
+            DirectoryItemData("Discussion Forum", Screen.DiscussionForum.route, Icons.Default.Forum),
+            DirectoryItemData("Followed Businesses", Screen.FollowedBusinesses.route, Icons.Default.Favorite)
+        ),
+        "Merchant Management" to listOf(
+            DirectoryItemData("Inventory", Screen.InventoryManagement.route, Icons.Default.Inventory),
+            DirectoryItemData("Customer Database", Screen.CustomerDatabase.route, Icons.Default.Groups),
+            DirectoryItemData("Promotional Tool", Screen.PromotionalTool.route, Icons.Default.Campaign),
+            DirectoryItemData("Business Verification", Screen.BusinessVerification.route, Icons.Default.VerifiedUser),
+            DirectoryItemData("Booking Management", Screen.BookingManagement.route, Icons.Default.BookOnline),
+            DirectoryItemData("Staff Management", Screen.StaffManagement.route, Icons.Default.Badge),
+            DirectoryItemData("Billing & Invoices", Screen.BillingInvoices.route, Icons.AutoMirrored.Filled.ReceiptLong),
+            DirectoryItemData("Growth Tips", Screen.BusinessGrowthTips.route, Icons.AutoMirrored.Filled.TrendingUp)
+        ),
+        "Shopping & Wallet" to listOf(
+            DirectoryItemData("Digital Gift Cards", Screen.DigitalGiftCard.route, Icons.Default.CardGiftcard),
+            DirectoryItemData("Cart", Screen.Cart.route, Icons.Default.ShoppingCart),
+            DirectoryItemData("Order History", Screen.OrderHistory.route, Icons.AutoMirrored.Filled.ListAlt),
+            DirectoryItemData("Payment Methods", Screen.PaymentMethods.route, Icons.Default.Payment),
+            DirectoryItemData("QR Scanner", Screen.QRScanner.route, Icons.Default.QrCodeScanner),
+            DirectoryItemData("Voucher Wallet", Screen.VoucherWallet.route, Icons.Default.AccountBalanceWallet)
+        ),
+        "Support & Utility" to listOf(
+            DirectoryItemData("Help Center", Screen.HelpCenter.route, Icons.AutoMirrored.Filled.HelpCenter),
+            DirectoryItemData("Live Chat", Screen.LiveChatSupport.route, Icons.AutoMirrored.Filled.Chat),
+            DirectoryItemData("Report Issue", Screen.ReportIssue.route, Icons.Default.Report),
+            DirectoryItemData("User Preferences", Screen.UserPreferences.route, Icons.Default.Settings),
+            DirectoryItemData("AI Discovery", Screen.DiscoveryAI.route, Icons.Default.AutoAwesome),
+            DirectoryItemData("Accessibility", Screen.AccessibilitySettings.route, Icons.Default.Accessibility)
+        )
     )
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("App Directory", fontWeight = FontWeight.Bold, color = PrimaryBlue) },
+                title = { Text("App Directory (50 Screens)", fontWeight = FontWeight.Black, color = PureWhite) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryBlue)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PureWhite)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepObsidian)
             )
         },
         bottomBar = {
-            com.example.localbusinesspromotionapp.ui.components.CustomerBottomNav(navController, currentRoute = Screen.AppDirectory.route)
+            CustomerBottomNav(navController, currentRoute = Screen.AppDirectory.route)
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LocalBoostBg)
+                .background(WarmCreamBg)
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search services...", color = Color.Gray) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = PrimaryBlue) },
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true,
+                    placeholder = { Text("Search 50 screens...", color = SlateGray.copy(alpha = 0.5f)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = SlateGray) },
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedBorderColor = PrimaryBlue.copy(alpha = 0.5f)
-                    )
+                        focusedTextColor = CharcoalObsidian,
+                        unfocusedTextColor = CharcoalObsidian,
+                        focusedContainerColor = PureWhite,
+                        unfocusedContainerColor = PureWhite,
+                        unfocusedBorderColor = FrostedCardBorder,
+                        focusedBorderColor = ElectricEmber
+                    ),
+                    singleLine = true
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            
-            val filteredLoyalty = loyaltyItems.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            if (filteredLoyalty.isNotEmpty()) {
-                item { DirectorySectionHeader("LOYALTY & REWARDS") }
-                items(filteredLoyalty) { DirectoryItem(it, navController) }
             }
 
-            val filteredCommunity = communityItems.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            if (filteredCommunity.isNotEmpty()) {
-                item { DirectorySectionHeader("COMMUNITY") }
-                items(filteredCommunity) { DirectoryItem(it, navController) }
+            allCategories.forEach { (catName, items) ->
+                val filteredItems = if (searchQuery.isBlank()) items else items.filter { it.name.contains(searchQuery, ignoreCase = true) }
+                if (filteredItems.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = catName.uppercase(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = SlateGray,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+
+                    items(filteredItems) { itemData ->
+                        DirectoryCardRow(itemData = itemData) {
+                            navController.navigate(itemData.route)
+                        }
+                    }
+                }
             }
 
-            val filteredManagement = managementItems.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            if (filteredManagement.isNotEmpty()) {
-                item { DirectorySectionHeader("BUSINESS MANAGEMENT") }
-                items(filteredManagement) { DirectoryItem(it, navController) }
-            }
-
-            val filteredShopping = shoppingItems.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            if (filteredShopping.isNotEmpty()) {
-                item { DirectorySectionHeader("SHOPPING & TOOLS") }
-                items(filteredShopping) { DirectoryItem(it, navController) }
-            }
-
-            val filteredSupport = supportItems.filter { it.name.contains(searchQuery, ignoreCase = true) }
-            if (filteredSupport.isNotEmpty()) {
-                item { DirectorySectionHeader("SUPPORT & SETTINGS") }
-                items(filteredSupport) { DirectoryItem(it, navController) }
-            }
-
-            item { Spacer(modifier = Modifier.height(32.dp)) }
+            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 }
 
 @Composable
-fun DirectorySectionHeader(title: String) {
-    Text(
-        text = title,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = PrimaryBlue.copy(alpha = 0.7f),
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp)
-    )
-}
-
-@Composable
-fun DirectoryItem(item: DirectoryItemData, navController: NavController) {
+private fun DirectoryCardRow(itemData: DirectoryItemData, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { navController.navigate(item.route) },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        border = BorderStroke(1.dp, FrostedCardBorder)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = item.icon,
-                contentDescription = null,
-                tint = PrimaryBlue,
+            Box(
                 modifier = Modifier
-                    .size(24.dp)
-                    .background(PrimaryBlue.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-                    .padding(4.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = item.name,
-                modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.Medium,
-                fontSize = 15.sp,
-                color = Color.Black.copy(alpha = 0.8f)
-            )
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = Color.LightGray,
-                modifier = Modifier.size(20.dp)
-            )
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DeepObsidian.copy(alpha = 0.06f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(itemData.icon, contentDescription = null, tint = ElectricEmber, modifier = Modifier.size(18.dp))
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(itemData.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = CharcoalObsidian, modifier = Modifier.weight(1f))
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = SlateGray.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
         }
     }
 }

@@ -1,0 +1,400 @@
+name: LocalBoost CI/CD Quality Gate & GitHub Pages Deploy
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-and-e2e-${{ github.ref }}"
+  cancel-in-progress: true
+
+env:
+  BASE_URL: http://127.0.0.1:3000
+  NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+  NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+  NEXT_PUBLIC_MAPTILER_KEY: ${{ secrets.NEXT_PUBLIC_MAPTILER_KEY }}
+  FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+
+jobs:
+  # ==========================================================================
+  # PILLAR 1: SELENIUM WEB E2E TESTS (400+ Unique Test Cases)
+  # ==========================================================================
+  selenium-tests:
+    name: Selenium Web Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: localboost-next/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tests/requirements.txt
+
+      - name: Install Python Test Dependencies
+        run: python -m pip install --upgrade pip && pip install -r tests/requirements.txt
+
+      - name: Install Web Dependencies & Build Next.js
+        working-directory: localboost-next
+        run: |
+          npm ci
+          npm run build
+
+      - name: Start Web App & Verify Readiness
+        working-directory: localboost-next
+        run: |
+          nohup npx next start -H 127.0.0.1 -p 3000 > ../web_selenium.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ | grep -q "200"; then
+              echo "Web app healthy on port 3000"
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:3000/ > /dev/null
+
+      - name: Run Selenium E2E Suite (400+ Cases)
+        env:
+          TEST_ENV: GitHub-Actions
+          HEADLESS: "true"
+          SELENIUM_REPORT_DIR: ${{ github.workspace }}/Test Results/selenium
+        run: python tests/selenium/run_selenium_suite.py
+
+      - name: Upload Selenium Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-report
+          retention-days: 30
+          path: Test Results/selenium/
+
+  # ==========================================================================
+  # PILLAR 2: APPIUM ANDROID E2E + NATIVE JUNIT TESTS (400+ Unique Test Cases)
+  # ==========================================================================
+  appium-tests:
+    name: Appium Mobile Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Node.js & Appium
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tests/requirements.txt
+
+      - name: Install Python & Appium Server + UiAutomator2
+        run: |
+          python -m pip install --upgrade pip && pip install -r tests/requirements.txt
+          npm install -g appium@2.11.5
+          appium driver install uiautomator2
+
+      - name: Build Debug APK & Run Android JUnit Tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Enable KVM for Fast Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start Android Emulator & Execute Appium E2E Suite
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            nohup appium --address 127.0.0.1 --port 4723 --relaxed-security > appium_server.log 2>&1 &
+            for i in $(seq 1 25); do
+              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
+                echo "Appium server healthy"
+                break
+              fi
+              sleep 2
+            done
+            curl -sf http://127.0.0.1:4723/status
+            TEST_ENV=GitHub-Actions APPIUM_REPORT_DIR="${GITHUB_WORKSPACE}/Test Results/appium" python tests/appium/runners/run_appium_suite.py
+
+      - name: Upload Appium Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-report
+          retention-days: 30
+          path: |
+            Test Results/appium/
+            appium_server.log
+            app/build/reports/tests/
+
+  # ==========================================================================
+  # PILLAR 3: LOAD TESTING (WEB ONLY — 360 Unique Test Cases)
+  # ==========================================================================
+  load-tests:
+    name: Load Testing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: localboost-next/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tests/requirements.txt
+
+      - name: Install Python & Web Dependencies & Build
+        run: |
+          python -m pip install --upgrade pip && pip install -r tests/requirements.txt
+          cd localboost-next && npm ci && npm run build
+
+      - name: Start Web App & Execute Locust Load Suite
+        env:
+          TEST_ENV: GitHub-Actions
+          LOAD_USERS: "100"
+          LOAD_SPAWN_RATE: "25"
+          LOAD_RUN_SECS: "30"
+          LOAD_REPORT_DIR: ${{ github.workspace }}/Test Results/load-testing
+        run: |
+          cd localboost-next
+          nohup npx next start -H 127.0.0.1 -p 3000 > ../web_load.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ | grep -q "200"; then break; fi
+            sleep 2
+          done
+          python tests/load/run_load_suite.py
+
+      - name: Upload Load Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-report
+          retention-days: 30
+          path: Test Results/load-testing/
+
+  # ==========================================================================
+  # PILLAR 4: DAST + SAST SECURITY TESTING (WEB & BACKEND ONLY — 420 Cases)
+  # ==========================================================================
+  dast-security-tests:
+    name: DAST Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: localboost-next/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tests/requirements.txt
+
+      - name: Install Python & Web Dependencies & Build
+        run: |
+          python -m pip install --upgrade pip && pip install -r tests/requirements.txt
+          cd localboost-next && npm ci && npm run build
+
+      - name: Start Web App & Run OWASP ZAP Baseline (Non-Destructive)
+        env:
+          TEST_ENV: GitHub-Actions
+          DAST_REPORT_DIR: ${{ github.workspace }}/Test Results/dast-security
+        run: |
+          mkdir -p "Test Results/dast-security/Logs"
+          cd localboost-next
+          nohup npx next start -H 127.0.0.1 -p 3000 > ../web_dast.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ | grep -q "200"; then break; fi
+            sleep 2
+          done
+          docker run --rm --network="host" -v "${PWD}/Test Results/dast-security/Logs:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:3000 \
+            -J zap_report.json -r zap_report.html -l PASS || echo "ZAP completed with informational warnings (evaluated in gate)"
+          python tests/dast/run_dast_suite.py
+
+      - name: Run Gitleaks Secret Scan (Current Tree)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o gitleaks.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks detect --source . --no-git --verbose
+
+      - name: Run Trivy Filesystem Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          severity: 'CRITICAL'
+          ignore-unfixed: true
+
+      - name: Upload DAST & Security Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-report
+          retention-days: 30
+          path: |
+            Test Results/dast-security/
+            Vulnerability Test Results/
+
+  # ==========================================================================
+  # STAGE 2: BUNDLE ALL 4 REPORTS (ONLY WHEN ALL 4 TESTS PASS)
+  # ==========================================================================
+  bundle-reports:
+    name: Bundle Reports
+    needs: [selenium-tests, appium-tests, load-tests, dast-security-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tests/requirements.txt
+
+      - name: Install Reporting Dependencies
+        run: pip install openpyxl
+
+      - name: Download All 4 Pillar Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: reports_in
+
+      - name: Restore Previous Historical Reports Cache
+        uses: actions/cache@v4
+        with:
+          path: reports/history
+          key: reports-history-${{ github.run_number }}
+          restore-keys: reports-history-
+
+      - name: Bundle Combined Excel & HTML QA Reports
+        run: |
+          python tests/common/bundle_reports.py --input reports_in --output reports
+
+      - name: Upload Unified Bundled Reports Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundled-reports
+          retention-days: 30
+          path: reports/
+
+  # ==========================================================================
+  # STAGE 3: DEPLOY WEB APPLICATION + LIVE REPORTS TO GITHUB PAGES ONLY
+  # ==========================================================================
+  deploy:
+    name: Deploy Web to GitHub Pages
+    needs: [bundle-reports]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: localboost-next/package-lock.json
+
+      - name: Install Web Dependencies
+        working-directory: localboost-next
+        run: npm ci
+
+      - name: Download Bundled Reports
+        uses: actions/download-artifact@v4
+        with:
+          name: bundled-reports
+          path: reports
+
+      - name: Export Static Web App + Embed Live QA Reports
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}
+        run: python tests/common/prepare_pages_bundle.py reports
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Publish Live Report URL in Step Summary
+        run: |
+          {
+            echo "## GitHub Pages Deployment Complete"
+            echo "- **Web App URL**: ${{ steps.deployment.outputs.page_url }}"
+            echo "- **Live Latest QA Report**: ${{ steps.deployment.outputs.page_url }}reports/latest/execution-report.html"
+            echo "- **Combined Quality Dashboard**: ${{ steps.deployment.outputs.page_url }}reports/FINAL_TEST_SUMMARY.html"
+          } >> "$GITHUB_STEP_SUMMARY"

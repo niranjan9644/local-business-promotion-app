@@ -1,64 +1,102 @@
-export interface Profile {
-  id: string;
-  full_name: string;
-  avatar_url: string;
+// Types for Firestore collections — mirrors Android app data model
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  phone: string;
   role: 'customer' | 'business_owner' | 'admin';
-  city: string;
-  created_at: string;
+  photoURL?: string;
+  loyaltyPoints: number;
+  dealsUsed: number;
+  totalSaved: number;
+  reviewsCount: number;
+  location?: {
+    lat: number;
+    lng: number;
+    address: string;
+  };
+  createdAt?: any;
 }
 
 export interface Business {
   id: string;
-  owner_id: string | null;
   name: string;
-  category: string | null;
-  description: string | null;
-  address: string | null;
-  city: string | null;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
-  logo_url: string | null;
-  cover_image_url: string | null;
-  is_verified: boolean;
-  is_active: boolean;
-  rating: number;
-  total_reviews: number;
-  created_at: string;
+  category: string;
+  address: string;
+  locality?: string;
+  city?: string;
+  lat: number;
+  lng: number;
+  latitude?: number;
+  longitude?: number;
+  geohash?: string;
+  emoji?: string;
+  categoryEmoji?: string;
+  description?: string;
+  phone?: string;
+  website?: string;
+  hours?: Record<string, string>;
+  rating?: number;
+  reviewCount?: number;
+  isActive?: boolean;
+  ownerId?: string;
+  createdAt?: any;
 }
 
-export interface Promotion {
+export interface Offer {
   id: string;
-  business_id: string;
   title: string;
-  description: string | null;
-  discount_percent: number | null;
-  promo_code: string | null;
-  start_date: string | null;
-  end_date: string | null;
-  image_url: string | null;
-  is_active: boolean;
-  views: number;
-  created_at: string;
+  discountText: string;
+  discount: number;
+  description?: string;
+  termsAndConditions?: string;
+  minPurchase?: number;
+  imageEmoji?: string;
+  category: string;
+  businessId: string;
+  businessName: string;
+  expiresAt: any; // Firestore Timestamp
+  isActive?: boolean;
+  createdAt?: any;
+}
+
+export interface Redemption {
+  id: string;
+  offerId: string;
+  userId: string;
+  businessId: string;
+  businessName?: string;
+  discount?: number;
+  claimedAt: any;
+  status: 'claimed' | 'redeemed' | 'expired';
 }
 
 export interface Review {
   id: string;
-  business_id: string;
-  user_id: string | null;
+  businessId: string;
+  authorUid: string;
+  authorName: string;
   rating: number;
-  comment: string | null;
-  created_at: string;
-  profiles?: {
-    full_name: string | null;
-    avatar_url: string | null;
-  } | null;
+  text: string;
+  createdAt?: any;
 }
 
-export interface SavedBusiness {
+export interface AnalyticsEvent {
   id: string;
-  user_id: string;
-  business_id: string;
-  created_at: string;
-  businesses?: Business;
+  businessId: string;
+  type: 'view' | 'click' | 'claim';
+  userId?: string;
+  createdAt?: any;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  type: 'deal' | 'redemption' | 'loyalty' | 'system';
+  read: boolean;
+  createdAt?: any;
 }

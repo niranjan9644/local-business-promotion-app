@@ -1,6 +1,22 @@
 *.iml
 .gradle
 /local.properties
+tests/.venv/
+.pytest_cache/
+Test Results/
+Vulnerability Test Results/
+reports/
+reports_in/
+_site/
+.pages_tmp/
+*.log
+__pycache__/
+*.pyc
+functions/serviceAccountKey.json
+localboost-next/.env.local
+localboost-next/.next/
+localboost-next/node_modules/
+localboost-next/out/
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -13,3 +29,4 @@
 .externalNativeBuild
 .cxx
 local.properties
+test-cases/*.csv

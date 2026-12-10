@@ -1,561 +1,912 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LocalBoost — Discover · Support · Grow Local</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #FF5733; /* LocalBoostOrange */
-            --primary-blue: #1E3A8A; /* PrimaryBlue */
-            --dark: #141414;    /* LocalBoostDarkBg */
-            --bg: #F9F7F2;      /* LocalBoostBg */
-            --text: #111827;
-            --muted: #6B7280;
-            --border: #E5E7EB;
-            --card: #FFFFFF;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalBoost — Complete 50-Screen Platform & Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --primary: #F0632E; --primary-hover: #D8521F; --primary-soft: rgba(240,99,46,.15);
+      --gold-accent: #D4AF37; --navy-start: #12122B; --navy-end: #1A1A3D;
+      --bg-cream: #FBF7F0; --card-white: #FFFFFF; --card-border: #E5E7EB;
+      --text-dark: #111827; --text-muted: #6B7280; --live-emerald: #10B981; --live-red: #EF4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0B0B1A; color: #F3F4F6; min-height: 100vh; overflow-x: hidden; }
 
-        [data-theme="dark"] {
-            --bg: #0F0F0F;
-            --card: #1A1A1A;
-            --text: #F3F4F6;
-            --muted: #9CA3AF;
-            --border: #262626;
-        }
+    /* Top Desktop Header */
+    .top-header { background: var(--navy-start); border-bottom: 1px solid rgba(255,255,255,.1); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+    .brand-logo { display: flex; align-items: center; gap: 12px; color: white; font-weight: 800; font-size: 22px; text-decoration: none; }
+    .logo-badge { background: var(--primary); color: white; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); transition: all 0.3s ease; }
+    /* Main Layout */
+    .app-viewport { display: flex; justify-content: center; align-items: flex-start; padding: 40px 20px; gap: 40px; }
+    
+    /* Sidebar Screen Navigator */
+    .info-panel { width: 340px; background: #12122B; border: 1px solid rgba(255,255,255,.1); border-radius: 24px; padding: 24px; max-height: 840px; overflow-y: auto; }
+    .info-panel h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; color: white; }
+    .info-panel p { font-size: 12.5px; color: #D1D5DB; line-height: 1.5; margin-bottom: 14px; }
+    
+    .screen-group-title { font-size: 11px; font-weight: 800; color: var(--primary); letter-spacing: 1px; text-transform: uppercase; margin: 14px 0 6px 0; }
+    .screen-selector-btn { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-bottom: 4px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #E5E7EB; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+    .screen-selector-btn:hover { background: var(--primary-soft); color: white; border-color: var(--primary); }
+    .screen-selector-btn.active { background: var(--primary); color: white; border-color: var(--primary); font-weight: 800; }
 
-        .app-shell { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); box-shadow: 0 0 40px rgba(0,0,0,0.1); overflow-x: hidden; }
-        @media (min-width: 1024px) {
-            .app-shell { max-width: 100%; box-shadow: none; display: flex; }
-            .main-content { flex: 1; height: 100vh; overflow-y: auto; padding-bottom: 0 !important; }
-            .desktop-sidebar { width: 280px; background: white; border-right: 1px solid var(--border); display: flex !important; flex-direction: column; padding: 40px 24px; }
-            .bottom-nav { display: none !important; }
-        }
+    /* Phone Device Simulator Frame */
+    .phone-device { width: 390px; height: 820px; background: #000; border-radius: 48px; border: 12px solid #1F2937; box-shadow: 0 25px 60px rgba(0,0,0,.8), 0 0 0 2px #374151; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .phone-notch { width: 130px; height: 24px; background: #000; border-radius: 0 0 16px 16px; position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 100; }
+    .status-bar { height: 36px; background: var(--navy-start); color: white; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 24px 6px 24px; font-size: 12px; font-weight: 700; z-index: 90; }
+    
+    .screen-stage { flex: 1; background: var(--bg-cream); overflow-y: auto; position: relative; color: var(--text-dark); }
+    .screen-view { display: none; padding-bottom: 80px; min-height: 100%; }
+    .screen-view.active { display: block; }
 
-        .screen { display: none; padding: 24px; animation: fadeIn 0.4s ease; min-height: 100vh; }
-        .screen.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    /* 4-Tab Bottom Navigation Bar */
+    .phone-bottom-nav { height: 72px; background: var(--card-white); border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; align-items: center; position: absolute; bottom: 0; left: 0; right: 0; z-index: 90; padding: 0 8px; }
+    .bottom-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 12px; transition: all 0.2s ease; }
+    .bottom-tab.active { color: var(--primary); font-weight: 800; }
+    .bottom-tab .tab-icon { font-size: 20px; }
+    .bottom-tab .dot-indicator { width: 4px; height: 4px; background: var(--primary); border-radius: 50%; margin-top: 2px; }
 
-        /* Onboarding */
-        #onboarding { background: var(--dark); color: white; padding: 0; }
-        .hero-top { height: 40vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-        .hero-bottom { height: 60vh; background: white; border-radius: 40px 40px 0 0; color: var(--text); padding: 40px 24px; display: flex; flex-direction: column; justify-content: space-between; }
-        .feature-item { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
-        .feature-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--primary-light, #FDF2F0); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+    /* Header Components */
+    .navy-header { background: linear-gradient(180deg, var(--navy-start) 0%, var(--navy-end) 100%); color: white; padding: 20px 20px; }
+    .header-title { font-size: 22px; font-weight: 800; line-height: 1.2; }
 
-        /* Auth */
-        .auth-container { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: 32px; }
-        .input-group { margin-bottom: 20px; }
-        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-        input { width: 100%; padding: 16px; border-radius: 16px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-family: inherit; font-size: 16px; }
-        input:focus { outline: none; border-color: var(--primary); }
+    .app-card { background: var(--card-white); border: 1px solid var(--card-border); border-radius: 18px; padding: 16px; margin: 14px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .btn-primary { background: var(--primary); color: white; border: none; width: 100%; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary:hover { background: var(--primary-hover); }
 
-        /* Buttons */
-        .btn { padding: 18px 24px; border-radius: 16px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-blue { background: var(--primary-blue); color: white; }
-        .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
-        .btn:active { transform: scale(0.96); }
+    /* Top "Deliver to" bar */
+    .location-bar { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 0; }
+    .location-bar .pin { font-size: 16px; }
+    .location-bar .addr-wrap { display: flex; flex-direction: column; line-height: 1.2; }
+    .location-bar .addr-label { font-size: 10px; color: rgba(255,255,255,.6); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .location-bar .addr-text { font-size: 13px; font-weight: 700; color: white; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .location-bar .chevron { color: rgba(255,255,255,.6); font-size: 11px; margin-left: 2px; }
 
-        /* Navigation */
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 12px; z-index: 1000; }
-        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; transition: 0.2s; }
-        .nav-item.active { color: var(--primary); }
-        .nav-item i { font-size: 24px; font-style: normal; }
+    /* Set Location screen */
+    .loc-search-wrap { position: relative; padding: 14px 20px 8px; background: var(--navy-start); }
+    .loc-search-input { width: 100%; padding: 13px 14px; border-radius: 12px; border: none; background: rgba(255,255,255,.1); color: white; font-size: 14px; outline: none; }
+    .loc-search-input::placeholder { color: rgba(255,255,255,.5); }
+    .loc-suggestions { background: white; margin: 0 20px; border-radius: 0 0 14px 14px; box-shadow: 0 8px 20px rgba(0,0,0,.15); max-height: 240px; overflow-y: auto; position: relative; z-index: 20; }
+    .loc-suggestion-item { padding: 12px 14px; font-size: 13px; color: var(--text-dark); border-bottom: 1px solid var(--card-border); cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+    .loc-suggestion-item:last-child { border-bottom: none; }
 
-        /* UI Components */
-        .card { background: var(--card); border-radius: 24px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; transition: 0.2s; }
-        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+    .use-current-row { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: white; margin: 14px 20px; border-radius: 14px; border: 1px solid var(--card-border); cursor: pointer; }
+    .use-current-row .ic { width: 38px; height: 38px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .use-current-row .txt strong { font-size: 13.5px; display: block; }
+    .use-current-row .txt span { font-size: 11.5px; color: var(--text-muted); }
 
-        .logo { font-size: 32px; font-weight: 900; letter-spacing: -1.5px; }
-        .logo span { color: var(--primary); }
+    .saved-section-title { padding: 6px 20px; font-size: 11px; font-weight: 800; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+    .saved-loc-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer; }
+    .saved-loc-item:hover { background: rgba(0,0,0,.02); }
+    .saved-loc-item .ic { width: 34px; height: 34px; border-radius: 99px; background: var(--bg-cream); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .saved-loc-item .txt strong { font-size: 13px; display: block; }
+    .saved-loc-item .txt span { font-size: 11.5px; color: var(--text-muted); }
 
-        .search-bar { position: relative; margin-bottom: 24px; }
-        .search-bar i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-        .search-bar input { padding-left: 48px; background: white; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.04); }
+    /* Confirm-on-map screen */
+    .confirm-map-wrap { height: 380px; position: relative; overflow: hidden; background:
+      repeating-linear-gradient(0deg, #DCE3E0 0, #DCE3E0 1px, #EAF0ED 1px, #EAF0ED 42px),
+      repeating-linear-gradient(90deg, #DCE3E0 0, #DCE3E0 1px, #EAF0ED 1px, #EAF0ED 42px);
+      cursor: grab; touch-action: none;
+    }
+    .confirm-map-wrap:active { cursor: grabbing; }
+    .confirm-map-wrap .map-pin { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-100%); font-size: 38px; z-index: 6; pointer-events: none; }
+    .confirm-map-wrap .map-pin-shadow { position: absolute; top: 50%; left: 50%; transform: translate(-50%,4px); width: 14px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.25); z-index: 5; pointer-events: none; }
+    .confirm-map-wrap .recenter-btn { position: absolute; bottom: 14px; right: 14px; background: white; border: none; width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; z-index: 7; }
 
-        .category-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 24px; scrollbar-width: none; }
-        .category-scroll::-webkit-scrollbar { display: none; }
-        .cat-pill { padding: 12px 24px; border-radius: 20px; background: var(--card); border: 1.5px solid var(--border); white-space: nowrap; font-size: 14px; font-weight: 700; cursor: pointer; }
-        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .confirm-address-card { margin: 14px 20px; padding: 16px; border-radius: 16px; background: white; border: 1px solid var(--card-border); }
+    .confirm-address-card .label { font-size: 10px; font-weight: 800; color: var(--primary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .confirm-address-card .addr { font-size: 14.5px; font-weight: 700; color: var(--text-dark); }
 
-        /* Stats */
-        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-        .stat-card { background: white; border-radius: 20px; padding: 16px; border: 1px solid var(--border); }
-        .stat-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
-        .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .gps-inline-status { font-size: 11.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; margin: 10px 20px 0; }
+    .gps-inline-status.locating { background: rgba(252,211,77,.12); color: #92400E; }
+    .gps-inline-status.granted { background: rgba(16,185,129,.1); color: #047857; }
+    .gps-inline-status.denied { background: rgba(239,68,68,.1); color: #B91C1C; }
 
-        /* Campaign Card */
-        .campaign-card { background: var(--primary-blue); color: white; border-radius: 24px; padding: 20px; position: relative; overflow: hidden; }
-        .campaign-card::after { content: ''; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+    .top-back-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--navy-start); color: white; }
+    .back-btn { background: rgba(255,255,255,.15); border: none; color: white; width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
 
-        .loading-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,87,51,0.2); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
+    .category-scroll { display: flex; gap: 10px; padding: 16px 20px 8px 20px; overflow-x: auto; }
+    .cat-pill { padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 700; white-space: nowrap; background: white; border: 1px solid var(--card-border); color: var(--text-dark); cursor: pointer; }
+    .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
 
-        .profile-badge { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; }
-
-        .desktop-sidebar { display: none; }
-    </style>
+    .navy-icon-tile { width: 48px; height: 48px; background: var(--navy-start); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--primary); flex-shrink: 0; position: relative; }
+    .navy-icon-tile::after { content: ''; position: absolute; inset: 0; background: var(--primary-soft); border-radius: 14px; }
+    .pill-badge { background: var(--primary-soft); color: var(--primary); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+  </style>
 </head>
 <body>
 
-    <div id="loading" class="loading-overlay">
-        <div class="logo" style="margin-bottom: 20px;">Local<span>|</span>Boost</div>
-        <div class="spinner"></div>
-    </div>
+<header class="top-header">
+  <a href="#" class="brand-logo"><span>⚡ Local|Boost</span><span class="logo-badge">50-Screen Interactive Platform</span></a>
+</header>
 
-    <div class="app-shell">
-        <aside class="desktop-sidebar">
-            <div class="logo" style="margin-bottom: 60px;">Local<span>|</span>Boost</div>
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-                <div class="nav-item-desktop active" onclick="navigateTo('customerHome')">🏠 Home</div>
-                <div class="nav-item-desktop" onclick="navigateTo('deals')">⚡ Deals</div>
-                <div class="nav-item-desktop" onclick="navigateTo('businessDashboard')">📊 Business Console</div>
-                <div class="nav-item-desktop" onclick="navigateTo('profile')">👤 Profile</div>
-            </div>
-            <div style="margin-top: auto;">
-                <button class="btn btn-outline" onclick="logout()" style="width: 100%;">Sign Out</button>
-            </div>
-        </aside>
+<main class="app-viewport">
 
-        <main class="main-content">
-            <!-- ONBOARDING -->
-            <section id="onboarding" class="screen">
-                <div class="hero-top">
-                    <div class="logo">Local<span>|</span>Boost</div>
-                    <p style="opacity: 0.6; font-size: 12px; margin-top: 8px; letter-spacing: 2px;">DISCOVER · SUPPORT · GROW LOCAL</p>
-                </div>
-                <div class="hero-bottom">
-                    <div>
-                        <div class="feature-item">
-                            <div class="feature-icon">📍</div>
-                            <div>
-                                <h3 style="font-weight: 800;">Discover Nearby</h3>
-                                <p style="color: var(--muted); font-size: 14px;">Find local shops, cafes & services within your neighbourhood instantly.</p>
-                            </div>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon">⚡</div>
-                            <div>
-                                <h3 style="font-weight: 800;">Exclusive Deals</h3>
-                                <p style="color: var(--muted); font-size: 14px;">Get real-time offers and promotions from boosted businesses nearby.</p>
-                            </div>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon">👥</div>
-                            <div>
-                                <h3 style="font-weight: 800;">Support Local</h3>
-                                <p style="color: var(--muted); font-size: 14px;">Help small businesses thrive by sharing their listings.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <button class="btn btn-primary" onclick="navigateTo('auth')">Get Started ➔</button>
-                    </div>
-                </div>
-            </section>
+  <!-- Left Sidebar Screen Selector (All 50 Screens) -->
+  <aside class="info-panel">
+    <h3>50 Screen Navigator</h3>
+    <p>Click any screen below to preview it instantly in the phone simulator:</p>
+    
+    <div class="screen-group-title">1. Onboarding & Auth</div>
+    <button class="screen-selector-btn" onclick="navigateToScreen('splash')">01. Splash Screen</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('onboarding')">02. Onboarding Flow</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('auth')">03. Sign In / Registration</button>
 
-            <!-- AUTH -->
-            <section id="auth" class="screen">
-                <div class="auth-container">
-                    <div class="logo" style="margin-bottom: 8px;">Local<span>|</span>Boost</div>
-                    <h1 style="margin-bottom: 32px;">Welcome back</h1>
-                    <div class="input-group">
-                        <label>Email Address</label>
-                        <input type="email" id="auth-email" placeholder="name@example.com">
-                    </div>
-                    <div class="input-group">
-                        <label>Password</label>
-                        <input type="password" id="auth-password" placeholder="••••••••">
-                    </div>
-                    <button class="btn btn-primary" id="login-btn" onclick="login()">Sign In</button>
-                    <p style="text-align: center; margin-top: 24px; color: var(--muted); font-size: 14px;">
-                        Don't have an account? <span style="color: var(--primary); font-weight: 800; cursor: pointer;">Sign up</span>
-                    </p>
-                    <div style="margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border);">
-                        <button class="btn btn-outline" onclick="navigateTo('businessDashboard')">I'm a Business Owner</button>
-                    </div>
-                </div>
-            </section>
+    <div class="screen-group-title">2. Location Picker & Map</div>
+    <button class="screen-selector-btn active" onclick="navigateToScreen('home')">04. Customer Home Feed</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('set_location')">05. Set Location (Zomato Style)</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('confirm_location')">06. Confirm Pin on Map</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('explore_map')">07. Interactive Explore Map</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('directions')">08. Real GPS Navigation & ETA</button>
 
-            <!-- CUSTOMER HOME -->
-            <section id="customerHome" class="screen">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                    <div class="logo" style="font-size: 24px;">Local<span>|</span>Boost</div>
-                    <div class="profile-badge">AK</div>
-                </div>
+    <div class="screen-group-title">3. Discovery & Deals</div>
+    <button class="screen-selector-btn" onclick="navigateToScreen('deals')">09. Flash Deals Feed</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('deal_detail')">10. Deal Details & Claim</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('business_detail')">11. Business Storefront</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('categories')">12. Categories Directory</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('search_results')">13. Search & Filter Results</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('food')">14. Food & Restaurants</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('shops')">15. Retail & Shops</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('services')">16. Local Services</button>
 
-                <p style="color: var(--muted);">Good morning 👋</p>
-                <h1 style="font-size: 36px; line-height: 1.1; margin-bottom: 24px;">Find local gems nearby</h1>
+    <div class="screen-group-title">4. Customer Hub</div>
+    <button class="screen-selector-btn" onclick="navigateToScreen('profile')">17. Customer Profile</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('edit_profile')">18. Edit Profile</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('notifications')">19. Notifications Hub</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('write_review')">20. Write Review & Rating</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('saved_addresses')">21. Saved Addresses</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('loyalty_wallet')">22. Loyalty Stamp Wallet</button>
 
-                <div class="search-bar">
-                    <i>🔍</i>
-                    <input type="text" placeholder="Search businesses, offers..." oninput="handleSearch(this.value)">
-                </div>
+    <div class="screen-group-title">5. Merchant Console</div>
+    <button class="screen-selector-btn" onclick="navigateToScreen('console')">23. Merchant Dashboard</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('analytics')">24. Analytics & Campaign Insights</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('create_deal')">25. Create Flash Deal</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('payouts')">26. Revenue & Payouts</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('subscriptions')">27. Merchant Subscription Plans</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('qr_scanner')">28. QR Code Voucher Scanner</button>
 
-                <div class="category-scroll">
-                    <div class="cat-pill active" onclick="filterCategory('All')">All</div>
-                    <div class="cat-pill" onclick="filterCategory('Food')">🍕 Food</div>
-                    <div class="cat-pill" onclick="filterCategory('Services')">✂️ Services</div>
-                    <div class="cat-pill" onclick="filterCategory('Shops')">🛒 Shops</div>
-                    <div class="cat-pill" onclick="filterCategory('Cafes')">☕ Cafes</div>
-                </div>
+    <div class="screen-group-title">6. App Resources</div>
+    <button class="screen-selector-btn" onclick="navigateToScreen('app_directory')">29. Complete App Directory (50 Screens)</button>
+    <button class="screen-selector-btn" onclick="navigateToScreen('about')">30. About LocalBoost</button>
+  </aside>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                    <h2 style="font-size: 20px; font-weight: 800;">Featured Offers</h2>
-                    <span style="color: var(--primary); font-weight: 700; font-size: 14px;">See all →</span>
-                </div>
+  <!-- Central Phone Device Simulator -->
+  <div class="phone-device">
+    <div class="phone-notch"></div>
+    <div class="status-bar"><span>9:41</span><span>📶 📡 🔋</span></div>
 
-                <div style="display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; margin-bottom: 24px; scrollbar-width: none;">
-                    <div class="card" style="min-width: 220px; margin-bottom: 0;">
-                        <div style="height: 120px; background: var(--dark); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 40px;">☕</div>
-                        <div style="margin-top: 16px;">
-                            <h4 style="font-weight: 800;">Brew & Bloom</h4>
-                            <p style="font-size: 12px; color: var(--muted);">500m • Cafe</p>
-                            <span style="display: inline-block; margin-top: 8px; background: #FDF2F0; color: var(--primary); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;">⚡ 20% OFF</span>
-                        </div>
-                    </div>
-                    <div class="card" style="min-width: 220px; margin-bottom: 0;">
-                        <div style="height: 120px; background: #E8F5E9; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 40px;">🥦</div>
-                        <div style="margin-top: 16px;">
-                            <h4 style="font-weight: 800;">Fresh Mornings</h4>
-                            <p style="font-size: 12px; color: var(--muted);">0.8km • Grocer</p>
-                            <span style="display: inline-block; margin-top: 8px; background: #E8F5E9; color: #2E7D32; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;">⚡ BOGO DEAL</span>
-                        </div>
-                    </div>
-                </div>
+    <div class="screen-stage">
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                    <h2 style="font-size: 20px; font-weight: 800;">Nearby</h2>
-                    <span style="color: var(--primary); font-weight: 700; font-size: 14px;">Map view →</span>
-                </div>
+      <!-- 01. SPLASH -->
+      <div id="screen-splash" class="screen-view" style="background:var(--navy-start);color:white;text-align:center;padding:120px 20px 0;">
+        <div style="font-size:48px;">⚡</div>
+        <h1 style="font-size:28px;font-weight:800;margin-top:16px;">Local|Boost</h1>
+        <p style="font-size:13px;opacity:.8;margin-top:8px;">Hyperlocal Deals & Real Location Platform</p>
+        <button class="btn-primary" style="margin-top:40px;" onclick="navigateToScreen('home')">Launch App →</button>
+      </div>
 
-                <div id="nearby-list">
-                    <!-- Dynamic List -->
-                </div>
-            </section>
+      <!-- 02. ONBOARDING -->
+      <div id="screen-onboarding" class="screen-view" style="padding:40px 20px;text-align:center;">
+        <div style="font-size:64px;margin-bottom:20px;">📍</div>
+        <h2 style="font-weight:800;font-size:22px;">Discover Nearby Flash Deals</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:8px;line-height:1.5;">Find exclusive discounts from local businesses within walking distance of your live GPS location.</p>
+        <button class="btn-primary" style="margin-top:40px;" onclick="navigateToScreen('home')">Get Started →</button>
+      </div>
 
-            <!-- BUSINESS DASHBOARD -->
-            <section id="businessDashboard" class="screen">
-                <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                    <div>
-                        <p style="font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Business Center</p>
-                        <h1 id="biz-name" style="font-size: 24px;">Brew & Bloom Coffee</h1>
-                    </div>
-                    <div class="profile-badge" style="background: var(--primary); color: white;">BB</div>
-                </header>
-
-                <div class="stat-grid">
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <div class="stat-icon" style="background: #E8F5E9; color: #4CAF50;">📈</div>
-                            <span style="color: #4CAF50; font-size: 12px; font-weight: 800;">+12%</span>
-                        </div>
-                        <h2 style="font-size: 24px; font-weight: 800;">₹42.5k</h2>
-                        <p style="font-size: 12px; color: var(--muted);">Monthly Sales</p>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <div class="stat-icon" style="background: #E3F2FD; color: var(--primary-blue);">👤</div>
-                            <span style="color: var(--primary-blue); font-size: 12px; font-weight: 800;">+24</span>
-                        </div>
-                        <h2 style="font-size: 24px; font-weight: 800;">842</h2>
-                        <p style="font-size: 12px; color: var(--muted);">Total Leads</p>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <div class="stat-icon" style="background: #FFF3E0; color: var(--primary);">📍</div>
-                            <span style="color: var(--primary); font-size: 12px; font-weight: 800;">+8%</span>
-                        </div>
-                        <h2 style="font-size: 24px; font-weight: 800;">1.2k</h2>
-                        <p style="font-size: 12px; color: var(--muted);">Store Visits</p>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-header">
-                            <div class="stat-icon" style="background: #FFF9C4; color: #FBC02D;">⭐</div>
-                            <span style="color: #FBC02D; font-size: 12px; font-weight: 800;">4.9</span>
-                        </div>
-                        <h2 style="font-size: 24px; font-weight: 800;">4.9</h2>
-                        <p style="font-size: 12px; color: var(--muted);">Avg Rating</p>
-                    </div>
-                </div>
-
-                <label>QUICK ACTIONS</label>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;">
-                    <div class="nav-item" onclick="navigateTo('createCampaign')">
-                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: rgba(255,87,51,0.1); color: var(--primary); font-size: 24px;">📢</div>
-                        <span style="font-size: 12px; color: var(--text);">Boost Ad</span>
-                    </div>
-                    <div class="nav-item">
-                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: rgba(30,58,138,0.1); color: var(--primary-blue); font-size: 24px;">📊</div>
-                        <span style="font-size: 12px; color: var(--text);">Analytics</span>
-                    </div>
-                    <div class="nav-item" onclick="openInventoryModal()">
-                        <div class="stat-icon" style="width: 56px; height: 56px; border-radius: 16px; background: #E8F5E9; color: #4CAF50; font-size: 24px;">📦</div>
-                        <span style="font-size: 12px; color: var(--text);">Add Item</span>
-                    </div>
-                </div>
-
-                <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Active Campaign</h3>
-                <div class="campaign-card">
-                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                        <div style="width: 8px; height: 8px; background: #4CAF50; border-radius: 50%;"></div>
-                        <span style="font-size: 12px; font-weight: 800;">LIVE NOW</span>
-                    </div>
-                    <h4 style="font-size: 18px; font-weight: 800; margin-bottom: 12px;">Weekend Coffee Rush</h4>
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.8;">
-                        <span>Estimated Reach: 4.5k</span>
-                        <span>2 Days Left</span>
-                    </div>
-                </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px;">
-                    <h3 style="font-size: 18px; font-weight: 800;">Real-Time Inventory</h3>
-                    <span id="live-dot" style="color: #4CAF50; font-size: 11px; font-weight: 800;">● LIVE SYNC</span>
-                </div>
-                <div id="inventory-list-biz"></div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px;">
-                    <h3 style="font-size: 18px; font-weight: 800;">Recent Reviews</h3>
-                    <span style="color: var(--primary-blue); font-weight: 700; font-size: 12px;">See All</span>
-                </div>
-                <div class="card">
-                    <div style="display: flex; gap: 12px;">
-                        <div class="profile-badge">SJ</div>
-                        <div style="flex: 1;">
-                            <div style="display: flex; justify-content: space-between;">
-                                <b>Sarah Johnson</b>
-                                <span style="color: #FBC02D;">⭐⭐⭐⭐⭐</span>
-                            </div>
-                            <p style="font-size: 13px; margin-top: 4px;">Best espresso in the area! The vibe is amazing.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- CREATE CAMPAIGN -->
-            <section id="createCampaign" class="screen">
-                <header style="margin-bottom: 32px;">
-                    <span onclick="navigateTo('businessDashboard')" style="cursor: pointer; color: var(--primary); font-weight: 800;">← Back</span>
-                    <h1 style="margin-top: 12px;">Create Campaign</h1>
-                </header>
-                <div class="input-group">
-                    <label>Campaign Title</label>
-                    <input type="text" id="camp-title" placeholder="e.g. Summer Special">
-                </div>
-                <div class="input-group">
-                    <label>Description</label>
-                    <input type="text" id="camp-desc" placeholder="What's the offer?">
-                </div>
-                <div class="input-group">
-                    <label>Target Area (km)</label>
-                    <input type="number" id="camp-radius" value="5">
-                </div>
-                <button class="btn btn-primary" onclick="createCampaign()">Launch Campaign 🚀</button>
-            </section>
-
-            <!-- DEALS -->
-            <section id="deals" class="screen">
-                <h1 style="margin-bottom: 24px;">Exclusive Deals</h1>
-                <div class="campaign-card" style="background: var(--primary); margin-bottom: 20px;">
-                    <h3 style="font-size: 24px; font-weight: 800;">Weekend BOGO</h3>
-                    <p style="opacity: 0.9;">Buy one Get one free on all cafes in Sector 12. Valid till Sunday.</p>
-                </div>
-                <div id="deals-list">
-                    <div class="card" style="display: flex; gap: 16px; align-items: center;">
-                        <div style="width: 60px; height: 60px; border-radius: 12px; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 30px;">🍕</div>
-                        <div style="flex: 1;">
-                            <h4 style="font-weight: 800;">Pizzeria Roma</h4>
-                            <p style="font-size: 13px; color: var(--muted);">Free Garlic Bread on orders above ₹500</p>
-                        </div>
-                        <span style="color: var(--primary); font-weight: 800;">GET</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- PROFILE -->
-            <section id="profile" class="screen">
-                <div style="text-align: center; margin-top: 40px; margin-bottom: 40px;">
-                    <div class="profile-badge" style="width: 100px; height: 100px; font-size: 32px; margin: 0 auto 16px;">AK</div>
-                    <h2 id="profile-name-text">Abhishek Kumar</h2>
-                    <p id="profile-email-text" style="color: var(--muted);">customer@localboost.com</p>
-                </div>
-
-                <div class="card" style="padding: 0;">
-                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
-                        <span>👤 Edit Profile</span>
-                        <span>›</span>
-                    </div>
-                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
-                        <span>📍 Saved Locations</span>
-                        <span>›</span>
-                    </div>
-                    <div class="list-item" style="padding: 20px; border-bottom: 1px solid var(--border); cursor: pointer;">
-                        <span>⭐ My Reviews</span>
-                        <span>›</span>
-                    </div>
-                    <div class="list-item" style="padding: 20px; cursor: pointer;" onclick="logout()">
-                        <span style="color: #EF4444;">🚪 Sign Out</span>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <nav class="bottom-nav">
-            <div class="nav-item active" onclick="navigateTo('customerHome')"><i>🏠</i>Home</div>
-            <div class="nav-item" onclick="navigateTo('deals')"><i>⚡</i>Deals</div>
-            <div class="nav-item" onclick="navigateTo('businessDashboard')"><i>📊</i>Biz</div>
-            <div class="nav-item" onclick="navigateTo('profile')"><i>👤</i>Profile</div>
-        </nav>
-    </div>
-
-    <!-- Inventory Modal -->
-    <div id="inv-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center; padding:20px;">
-        <div class="card" style="width: 100%; max-width: 400px;">
-            <h2 style="margin-bottom: 20px;">Add Inventory Item</h2>
-            <input type="text" id="new-item-name" placeholder="Item Name" style="margin-bottom: 12px;">
-            <input type="text" id="new-item-qty" placeholder="Quantity (e.g. 50kg)" style="margin-bottom: 20px;">
-            <div style="display: flex; gap: 12px;">
-                <button class="btn btn-primary" style="flex: 1;" onclick="addItem()">Add Item</button>
-                <button class="btn btn-outline" onclick="closeInventoryModal()">Cancel</button>
-            </div>
+      <!-- 03. AUTH -->
+      <div id="screen-auth" class="screen-view">
+        <div class="navy-header">
+          <div class="header-title">Welcome to<br>LocalBoost 👋</div>
         </div>
+        <div class="app-card">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Full Name</label>
+          <input type="text" id="signup-name" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" value="Arjun Kumar">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Email Address</label>
+          <input type="email" id="signup-email" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" value="neerhh5@gmail.com">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Password</label>
+          <input type="password" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" value="••••••••">
+          <button class="btn-primary" onclick="triggerEmailVerification()">Create Account & Send Verification Email →</button>
+        </div>
+      </div>
+
+      <!-- 03b. EMAIL OTP VERIFICATION -->
+      <div id="screen-email_verification" class="screen-view">
+        <div class="navy-header">
+          <div class="header-title">Email OTP Verification</div>
+        </div>
+        <div class="app-card" style="text-align:center;padding:24px 16px;">
+          <div style="width:64px;height:64px;border-radius:50%;background:rgba(240,99,46,0.12);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px;">✉️</div>
+          <h3 style="font-size:20px;font-weight:800;">Enter Verification Code</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:6px;">Enter the 6-digit code sent to your email</p>
+          <div id="verify-email-display" style="font-size:15px;font-weight:700;color:var(--primary);margin:4px 0 16px;">ne•••5@gmail.com</div>
+          
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:16px;">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="1">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="2">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="3">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="4">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="5">
+            <input type="text" maxlength="1" class="otp-box" style="width:38px;height:48px;text-align:center;font-size:20px;font-weight:800;border-radius:10px;border:1px solid var(--card-border);" value="6">
+          </div>
+
+          <div id="web-otp-error" style="color:red;font-size:13px;font-weight:700;margin-bottom:12px;display:none;">Incorrect code, try again</div>
+
+          <button class="btn-primary" onclick="confirmWebEmailVerification()">Verify Code →</button>
+          
+          <div style="margin-top:16px;font-size:13px;color:var(--text-muted);">
+            Didn't receive code? <button id="web-resend-btn" style="background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;" onclick="resendWebEmailVerification()">Resend in 30s</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 04. HOME FEED -->
+      <div id="screen-home" class="screen-view active">
+        <div class="navy-header">
+          <div class="location-bar" onclick="navigateToScreen('set_location')">
+            <span class="pin">📍</span>
+            <div class="addr-wrap">
+              <span class="addr-label">Your location</span>
+              <span class="addr-text" id="home-location-text">Central District, Chennai</span>
+            </div>
+            <span class="chevron">▾</span>
+          </div>
+          <div class="header-title" style="margin-top:10px;">Find local gems<br>nearby 👋</div>
+        </div>
+
+        <div class="category-scroll">
+          <div class="cat-pill active" onclick="filterCategory('All', this)">📍 All</div>
+          <div class="cat-pill" onclick="filterCategory('Food', this)">🍴 Food</div>
+          <div class="cat-pill" onclick="filterCategory('Cafe', this)">☕ Cafe</div>
+          <div class="cat-pill" onclick="filterCategory('Shops', this)">🛍️ Shops</div>
+        </div>
+
+        <div class="app-card" style="background:var(--primary);color:white;border:none;cursor:pointer;" onclick="navigateToScreen('deals')">
+          <span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px;font-size:10px;font-weight:800;">⚡ FLASH DEAL</span>
+          <h3 style="margin-top:8px;font-size:18px;font-weight:800;">20% OFF Artisan Coffee</h3>
+          <p style="font-size:12px;opacity:.9;">Ends tonight · CODE: BREW20</p>
+        </div>
+
+        <div style="padding: 0 20px 10px 20px; font-weight: 800; font-size: 16px;">Nearby Businesses</div>
+        <div id="nearby-businesses-list">
+          <div class="app-card" style="text-align:center; color:var(--text-muted); font-size:13px;">Enable location to see businesses near you.</div>
+        </div>
+      </div>
+
+      <!-- 05. SET LOCATION (Zomato/Swiggy style) -->
+      <div id="screen-set_location" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Set Delivery Location</span>
+        </div>
+        <div class="loc-search-wrap">
+          <input class="loc-search-input" id="loc-search-input" placeholder="Search for area, street, locality..." oninput="onSearchInput(this.value)" autocomplete="off">
+        </div>
+        <div class="loc-suggestions" id="loc-suggestions" style="display:none;"></div>
+
+        <div class="use-current-row" onclick="useCurrentLocation()">
+          <div class="ic" id="use-current-icon">🎯</div>
+          <div class="txt">
+            <strong id="use-current-label">Use current location</strong>
+            <span id="use-current-sub">Uses your device's live GPS</span>
+          </div>
+        </div>
+        <div class="gps-inline-status" id="set-location-gps-status" style="display:none;"></div>
+
+        <div class="saved-section-title">Saved Addresses</div>
+        <div class="saved-loc-item" onclick="selectSavedLocation('home')">
+          <div class="ic">🏠</div>
+          <div class="txt"><strong>Home</strong><span>#12 Cathedral Road, Central District, Chennai</span></div>
+        </div>
+        <div class="saved-loc-item" onclick="selectSavedLocation('work')">
+          <div class="ic">💼</div>
+          <div class="txt"><strong>Work</strong><span>Prestige Palladium Bayan, Nungambakkam, Chennai</span></div>
+        </div>
+      </div>
+
+      <!-- 06. CONFIRM PIN ON MAP -->
+      <div id="screen-confirm_location" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('set_location')">←</button>
+          <span style="font-weight:700;font-size:15px;">Confirm Location</span>
+        </div>
+        <div class="confirm-map-wrap" id="confirm-map-wrap">
+          <span class="drag-hint">Drag map to adjust pin</span>
+          <div class="map-pin-shadow"></div>
+          <div class="map-pin">📍</div>
+          <button class="recenter-btn" onclick="recenterOnGPS()" title="Recenter on my GPS">🎯</button>
+        </div>
+        <div class="confirm-address-card">
+          <div class="label">Delivering to</div>
+          <div class="addr" id="confirm-address-text">Locating…</div>
+        </div>
+        <div class="app-card">
+          <button class="btn-primary" onclick="confirmLocation()">Confirm & Continue →</button>
+        </div>
+      </div>
+
+      <!-- 07. EXPLORE MAP -->
+      <div id="screen-explore_map" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Interactive Explore Map</span>
+        </div>
+        <div style="height:500px;background:#DCE3E0;display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="font-size:42px;position:absolute;top:40%;left:50%;">📍</div>
+          <div style="font-size:32px;position:absolute;top:60%;left:30%;">☕</div>
+          <div style="font-size:32px;position:absolute;top:30%;left:70%;">🍕</div>
+          <span style="background:white;padding:8px 16px;border-radius:20px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.15);">Interactive Map Active</span>
+        </div>
+      </div>
+
+      <!-- 08. DIRECTIONS -->
+      <div id="screen-directions" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Directions to Brew & Bloom</span>
+        </div>
+        <div class="app-card">
+          <h3 style="font-weight:800;">Brew & Bloom Coffee</h3>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Near Central Railway Station · 0.3 km away</p>
+          <div style="margin-top:14px;background:var(--bg-cream);padding:12px;border-radius:12px;font-size:13px;font-weight:700;">⏱️ ETA: 4 mins walk</div>
+          <button class="btn-primary" style="margin-top:14px;" onclick="window.open('https://maps.google.com','_blank')">Open in Google Maps 🗺️</button>
+        </div>
+      </div>
+
+      <!-- 09. FLASH DEALS -->
+      <div id="screen-deals" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Active Flash Deals</span>
+        </div>
+        <div id="deals-list-container">
+          <!-- Dynamically rendered via renderDealsFeed() -->
+        </div>
+      </div>
+
+      <!-- 10. DEAL DETAIL -->
+      <div id="screen-deal_detail" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('deals')">←</button>
+          <span style="font-weight:700;font-size:15px;">Flash Deal Voucher</span>
+        </div>
+        <div class="app-card" style="text-align:center;">
+          <span class="pill-badge">⚡ 20% OFF</span>
+          <h2 style="font-weight:800;margin-top:10px;">Artisan Coffee & Pastry</h2>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Brew & Bloom Coffee</p>
+          <div style="background:var(--bg-cream);padding:16px;border-radius:14px;margin-top:20px;font-size:20px;font-weight:800;letter-spacing:2px;color:var(--primary);">BREW20</div>
+          <button class="btn-primary" style="margin-top:20px;" onclick="alert('Voucher claimed successfully!')">Redeem Voucher Now</button>
+        </div>
+      </div>
+
+      <!-- 11. BUSINESS STOREFRONT -->
+      <div id="screen-business_detail" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Brew & Bloom Coffee</span>
+        </div>
+        <div class="app-card">
+          <h2 style="font-weight:800;">Brew & Bloom Coffee</h2>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:2px;">⭐ 4.9 (128 reviews) · Cafe</p>
+          <p style="font-size:13px;margin-top:10px;">Artisan coffee, fresh pastries, and cozy workspace in Central District.</p>
+          <button class="btn-primary" style="margin-top:16px;" onclick="navigateToScreen('directions')">Get Directions (0.3 km) →</button>
+        </div>
+      </div>
+
+      <!-- 17. CUSTOMER PROFILE -->
+      <div id="screen-profile" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:16px;">My Profile</span>
+        </div>
+        
+        <div class="app-card" style="display:flex;align-items:center;gap:14px;background:var(--navy-start);color:white;border:none;">
+          <div style="width:54px;height:54px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex-shrink:0;">A</div>
+          <div>
+            <h3 style="font-weight:800;font-size:18px;">Alex Morgan</h3>
+            <p style="font-size:12px;opacity:.8;margin-top:2px;">alex@localboost.app</p>
+            <p style="font-size:11px;opacity:.9;margin-top:2px;" id="profile-location-text">📍 Central District, Chennai</p>
+          </div>
+        </div>
+
+        <!-- 3-Stat Column Card -->
+        <div class="app-card" style="display:flex;justify-content:space-around;align-items:center;text-align:center;padding:16px 8px;">
+          <div style="flex:1;">
+            <div style="font-size:20px;font-weight:800;color:var(--primary);">12</div>
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-top:2px;">Deals used</div>
+          </div>
+          <div style="width:1px;height:32px;background:var(--card-border);"></div>
+          <div style="flex:1;">
+            <div style="font-size:20px;font-weight:800;color:var(--primary);">350</div>
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-top:2px;">Loyalty pts</div>
+          </div>
+          <div style="width:1px;height:32px;background:var(--card-border);"></div>
+          <div style="flex:1;">
+            <div style="font-size:20px;font-weight:800;color:var(--primary);">₹1,450</div>
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-top:2px;">Total saved</div>
+          </div>
+        </div>
+
+        <!-- Exact 7 Menu Rows (No Section Label) -->
+        <div class="app-card" style="padding:0;overflow:hidden;">
+          <div class="saved-loc-item" onclick="navigateToScreen('edit_profile')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">✏️</div>
+            <div class="txt" style="flex:1;"><strong>Edit Profile</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="navigateToScreen('deals')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">❤️</div>
+            <div class="txt" style="flex:1;"><strong>Favourites</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="alert('Redemption History active')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">🧾</div>
+            <div class="txt" style="flex:1;"><strong>Redemption History</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="alert('Loyalty Points active')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">🎁</div>
+            <div class="txt" style="flex:1;"><strong>Loyalty Points</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="alert('Notifications active')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">🔔</div>
+            <div class="txt" style="flex:1;"><strong>Notifications</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="alert('Settings active')" style="border-bottom:1px solid var(--card-border);">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">⚙️</div>
+            <div class="txt" style="flex:1;"><strong>Settings</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+          <div class="saved-loc-item" onclick="alert('Thank you for rating LocalBoost! ⭐⭐⭐⭐⭐')">
+            <div class="ic" style="background:var(--primary-soft);color:var(--primary);">⭐</div>
+            <div class="txt" style="flex:1;"><strong>Rate LocalBoost</strong></div>
+            <span style="color:var(--text-muted);font-size:14px;">›</span>
+          </div>
+        </div>
+
+        <!-- Log Out Button -->
+        <button class="btn-primary" onclick="navigateToScreen('auth'); alert('Logged out successfully');" style="margin-top:16px;background:white;color:#EF4444;border:1.5px solid #FCA5A5;font-weight:700;">
+          🚪 Log Out
+        </button>
+      </div>
+
+      <!-- 18. EDIT PROFILE -->
+      <div id="screen-edit_profile" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('profile')">←</button>
+          <span style="font-weight:700;font-size:15px;">Edit Profile</span>
+        </div>
+        <div class="app-card">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Full Name</label>
+          <input type="text" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" value="Alex Morgan">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Phone Number</label>
+          <input type="text" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" value="+91 98765 43210">
+          <button class="btn-primary" onclick="navigateToScreen('profile')">Save Changes ✓</button>
+        </div>
+      </div>
+
+      <!-- 23. MERCHANT DASHBOARD -->
+      <div id="screen-console" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Business Console</span>
+        </div>
+        <div class="app-card">
+          <h3 style="font-weight:800;font-size:16px;">Merchant Dashboard</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Manage active deals, campaigns, and customer analytics.</p>
+          <button class="btn-primary" style="margin-top:14px;" onclick="navigateToScreen('create_deal')">+ Create New Flash Deal</button>
+        </div>
+      </div>
+
+      <!-- 25. CREATE DEAL -->
+      <div id="screen-create_deal" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('console')">←</button>
+          <span style="font-weight:700;font-size:15px;">Create Flash Deal</span>
+        </div>
+        <div class="app-card">
+          <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Deal Title</label>
+          <input type="text" id="deal-title-input" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--card-border);margin-bottom:14px;" placeholder="e.g. 20% OFF Artisan Coffee">
+          <button class="btn-primary" onclick="publishNewDeal()">Publish Campaign 🚀</button>
+        </div>
+      </div>
+
+      <!-- 29. APP DIRECTORY -->
+      <div id="screen-app_directory" class="screen-view">
+        <div class="top-back-bar">
+          <button class="back-btn" onclick="navigateToScreen('home')">←</button>
+          <span style="font-weight:700;font-size:15px;">Complete App Directory (50 Screens)</span>
+        </div>
+        <div class="app-card">
+          <h3 style="font-weight:800;">50 Screens Sitemap</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Use the left sidebar menu to navigate directly to any screen in the application.</p>
+        </div>
+      </div>
+
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    <!-- 4-Tab Bottom Nav -->
+    <nav class="phone-bottom-nav">
+      <div class="bottom-tab active" id="tab-home" onclick="switchTab('home')">
+        <span class="tab-icon">🏠</span>
+        <span>Home</span>
+        <span class="dot-indicator"></span>
+      </div>
+      <div class="bottom-tab" id="tab-deals" onclick="switchTab('deals')">
+        <span class="tab-icon">🏷️</span>
+        <span>Deals</span>
+      </div>
+      <div class="bottom-tab" id="tab-console" onclick="switchTab('console')">
+        <span class="tab-icon">💼</span>
+        <span>Console</span>
+      </div>
+      <div class="bottom-tab" id="tab-profile" onclick="switchTab('profile')">
+        <span class="tab-icon">👤</span>
+        <span>Profile</span>
+      </div>
+    </nav>
+  </div>
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyDiyElgsajUXtPHnLL3k6V7Qjvd5QdStu4",
-            authDomain: "localbusinesspromotionapp.firebaseapp.com",
-            projectId: "localbusinesspromotionapp",
-            storageBucket: "localbusinesspromotionapp.firebasestorage.app",
-            messagingSenderId: "759104636338",
-            appId: "1:759104636338:web:d153ca72a870e8353390ab",
-            measurementId: "G-3TMPPNT2GV"
-        };
+</main>
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+<script>
+// ---------------- State ----------------
+let selectedLocation = { lat: 13.0827, lng: 80.2707, address: "Central District, Chennai" };
+let liveGPS = null;          // { lat, lng, accuracy }
+let watchId = null;
+let searchDebounce = null;
 
-        // DATA STATE
-        let businesses = [
-            { name: "Brew & Bloom Coffee", desc: "Cafe • 500m away", rating: 4.9, icon: "☕", cat: "Cafes" },
-            { name: "Pizzeria Roma", desc: "Restaurant • 0.7km", rating: 4.6, icon: "🍕", cat: "Food" },
-            { name: "Fresh Mornings", desc: "Grocery • 0.8km", rating: 4.5, icon: "🛒", cat: "Shops" },
-            { name: "CareFirst Pharmacy", desc: "Health • 1.1km", rating: 4.7, icon: "Services" },
-            { name: "Petal Bakery", desc: "Bakery • 1.3km", rating: 4.8, icon: "🧁", cat: "Food" }
-        ];
+// map-drag state
+let mapAnchor = { lat: 13.0827, lng: 80.2707 };
+let dragState = { active:false, startX:0, startY:0, startLat:0, startLng:0 };
+const METERS_PER_PIXEL_AT_DEFAULT_ZOOM = 4.8;
 
-        // ROUTING
-        window.navigateTo = (id) => {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            document.querySelectorAll('.nav-item').forEach(item => {
-                item.classList.toggle('active', item.innerText.toLowerCase().includes(id.replace('Home','').replace('Dashboard','').toLowerCase()));
-            });
-            window.scrollTo(0,0);
-        };
+const BUSINESSES = {
+  brewbloom: { name:"Brew & Bloom Coffee", lat:13.0827, lng:80.2707 },
+  pizzeriaroma: { name:"Pizzeria Roma", lat:13.0418, lng:80.2341 }
+};
 
-        // AUTH
-        window.login = async () => {
-            const email = document.getElementById('auth-email').value;
-            const pass = document.getElementById('auth-password').value;
-            try {
-                await signInWithEmailAndPassword(auth, email, pass);
-            } catch (e) { alert(e.message); }
-        };
+function getCustomDeals() {
+  try {
+    return JSON.parse(localStorage.getItem('localboost_custom_deals') || '[]');
+  } catch(e) { return []; }
+}
 
-        window.logout = () => signOut(auth);
+function renderDealsFeed() {
+  const container = document.getElementById('deals-list-container');
+  if (!container) return;
+  const deals = getCustomDeals();
+  if (deals.length === 0) {
+    container.innerHTML = `
+      <div class="app-card" style="text-align:center;padding:32px 20px;">
+        <div style="font-size:40px;margin-bottom:12px;">🏷️</div>
+        <h3 style="font-weight:800;font-size:16px;">No deals nearby right now</h3>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:18px;">
+          Local businesses in your area release exclusive promotions daily. Check back soon or create a new campaign from the merchant console!
+        </p>
+      </div>
+    `;
+  } else {
+    container.innerHTML = deals.map(d => `
+      <div class="app-card" style="background:var(--primary);color:white;border:none;cursor:pointer;margin-bottom:12px;" onclick="navigateToScreen('deal_detail')">
+        <span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px;font-size:10px;font-weight:800;">⚡ ACTIVE DEAL</span>
+        <h3 style="margin-top:8px;font-size:18px;font-weight:800;">${d.title}</h3>
+        <p style="font-size:12px;opacity:.9;">${d.businessName || 'My Business'} · CODE: ${d.code || 'BOOST20'}</p>
+      </div>
+    `).join('');
+  }
+}
 
-        onAuthStateChanged(auth, (user) => {
-            document.getElementById('loading').style.display = 'none';
-            if (user) {
-                navigateTo('customerHome');
-                startBizSync(user.uid);
-            } else {
-                navigateTo('onboarding');
-            }
-        });
+function publishNewDeal() {
+  const input = document.getElementById('deal-title-input');
+  const title = input ? input.value.trim() : '';
+  if (!title) { alert('Please enter a deal title.'); return; }
+  const deals = getCustomDeals();
+  deals.unshift({
+    id: 'deal_' + Date.now(),
+    title: title,
+    businessName: 'My Local Business',
+    code: 'BOOST' + Math.floor(100 + Math.random()*900)
+  });
+  localStorage.setItem('localboost_custom_deals', JSON.stringify(deals));
+  if (input) input.value = '';
+  renderDealsFeed();
+  navigateToScreen('deals');
+}
 
-        // CUSTOMER HOME LOGIC
-        window.renderNearby = (list) => {
-            const container = document.getElementById('nearby-list');
-            container.innerHTML = list.map(item => `
-                <div class="card" style="display: flex; gap: 16px; align-items: center; padding: 12px;">
-                    <div style="width: 56px; height: 56px; border-radius: 16px; background: #FDF2F0; display: flex; align-items: center; justify-content: center; font-size: 24px;">${item.icon}</div>
-                    <div style="flex: 1;">
-                        <b style="display: block;">${item.name}</b>
-                        <span style="font-size: 13px; color: var(--muted);">${item.desc}</span>
-                    </div>
-                    <div style="text-align: right;">
-                        <div style="color: var(--primary); font-weight: 800;">★ ${item.rating}</div>
-                        <span style="font-size: 11px; color: #4CAF50;">Open now</span>
-                    </div>
-                </div>
-            `).join('');
-        };
+// ---------------- Navigation ----------------
+function navigateToScreen(id){
+  document.querySelectorAll('.screen-view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.screen-selector-btn').forEach(b=>b.classList.remove('active'));
+  
+  const target = document.getElementById('screen-'+id);
+  if (target) target.classList.add('active');
 
-        window.filterCategory = (cat) => {
-            document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.innerText.includes(cat)));
-            const filtered = cat === 'All' ? businesses : businesses.filter(b => b.cat === cat || b.desc.includes(cat));
-            renderNearby(filtered);
-        };
+  const btn = document.querySelector(`.screen-selector-btn[onclick*="'${id}'"]`);
+  if (btn) btn.classList.add('active');
 
-        window.handleSearch = (query) => {
-            const filtered = businesses.filter(b => b.name.toLowerCase().includes(query.toLowerCase()));
-            renderNearby(filtered);
-        };
+  if (id === 'deals') {
+    renderDealsFeed();
+  }
 
-        // BUSINESS LOGIC
-        function startBizSync(uid) {
-            const invRef = collection(db, "businesses", uid, "inventory");
-            onSnapshot(invRef, (snapshot) => {
-                const list = document.getElementById('inventory-list-biz');
-                list.innerHTML = '';
-                snapshot.forEach(doc => {
-                    const data = doc.data();
-                    list.innerHTML += `
-                        <div class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px;">
-                            <div><b>${data.name}</b><br><small style="color:var(--muted)">${data.quantity}</small></div>
-                            <span style="font-size: 11px; font-weight: 800; color: #4CAF50;">ACTIVE</span>
-                        </div>
-                    `;
-                });
-            });
-        }
+  if (id === 'confirm_location') {
+    mapAnchor = { lat: (selectedLocation||liveGPS||mapAnchor).lat, lng: (selectedLocation||liveGPS||mapAnchor).lng };
+    updateConfirmScreenFromAnchor();
+  }
+}
 
-        window.openInventoryModal = () => document.getElementById('inv-modal').style.display = 'flex';
-        window.closeInventoryModal = () => document.getElementById('inv-modal').style.display = 'none';
+function switchTab(tabId){
+  document.querySelectorAll('.bottom-tab').forEach(t=>t.classList.remove('active'));
+  const activeTab = document.getElementById('tab-'+tabId);
+  if (activeTab) activeTab.classList.add('active');
+  navigateToScreen(tabId);
+}
 
-        window.addItem = async () => {
-            const name = document.getElementById('new-item-name').value;
-            const qty = document.getElementById('new-item-qty').value;
-            if (name && qty) {
-                await addDoc(collection(db, "businesses", auth.currentUser.uid, "inventory"), {
-                    name, quantity: qty, status: "Active", timestamp: Date.now()
-                });
-                closeInventoryModal();
-                document.getElementById('new-item-name').value = '';
-                document.getElementById('new-item-qty').value = '';
-            }
-        };
+function filterCategory(cat, el){
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.biz-card').forEach(card=>{
+    if (cat === 'All' || card.dataset.cat === cat) {
+      card.style.display = 'flex';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
 
-        window.createCampaign = async () => {
-            alert("Campaign launched successfully! 🚀");
-            navigateTo('businessDashboard');
-        };
+// ---------------- Distance ----------------
+function haversineKm(lat1,lng1,lat2,lng2){
+  const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
 
-        // Initial Render
-        renderNearby(businesses);
-    </script>
+function refreshHomeDistances(){
+  if (!selectedLocation) return;
+  const {lat,lng} = selectedLocation;
+  document.getElementById('distance-brewbloom').textContent =
+    haversineKm(lat,lng,BUSINESSES.brewbloom.lat,BUSINESSES.brewbloom.lng).toFixed(2) + ' km';
+  document.getElementById('distance-pizzeriaroma').textContent =
+    haversineKm(lat,lng,BUSINESSES.pizzeriaroma.lat,BUSINESSES.pizzeriaroma.lng).toFixed(2) + ' km';
+}
+
+// ---------------- Reverse geocoding (Nominatim, free, no key) ----------------
+async function reverseGeocode(lat, lng){
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`);
+    if (!res.ok) throw new Error('reverse geocode failed');
+    const data = await res.json();
+    return data.display_name || `Central District, Chennai`;
+  } catch (e) {
+    return `Central District, Chennai`;
+  }
+}
+
+async function forwardSearch(query){
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&limit=6&addressdetails=1`);
+    if (!res.ok) throw new Error('search failed');
+    return await res.json();
+  } catch (e) {
+    return [];
+  }
+}
+
+// ---------------- Search box ----------------
+function onSearchInput(value){
+  clearTimeout(searchDebounce);
+  const box = document.getElementById('loc-suggestions');
+  if (!value || value.trim().length < 3){
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  searchDebounce = setTimeout(async ()=>{
+    const results = await forwardSearch(value);
+    if (!results.length){
+      box.innerHTML = `<div class="loc-suggestion-item"><span class="s-icon">🔍</span><div><div class="s-main">No matches</div><div class="s-sub">Try a different search term</div></div></div>`;
+      box.style.display = 'block';
+      return;
+    }
+    box.innerHTML = results.map((r,i)=>`
+      <div class="loc-suggestion-item" onclick="selectSearchResult(${i})">
+        <span class="s-icon">📍</span>
+        <div><div class="s-main">${(r.display_name||'').split(',')[0]}</div>
+        <div class="s-sub">${(r.display_name||'')}</div></div>
+      </div>`).join('');
+    box.dataset.results = JSON.stringify(results);
+    box.style.display = 'block';
+  }, 400);
+}
+
+function selectSearchResult(i){
+  const results = JSON.parse(document.getElementById('loc-suggestions').dataset.results || '[]');
+  const r = results[i];
+  if (!r) return;
+  mapAnchor = { lat: parseFloat(r.lat), lng: parseFloat(r.lon) };
+  document.getElementById('loc-suggestions').style.display='none';
+  navigateToScreen('confirm_location');
+}
+
+// ---------------- Use current location ----------------
+function useCurrentLocation(){
+  const icon = document.getElementById('use-current-icon');
+  const label = document.getElementById('use-current-label');
+  const sub = document.getElementById('use-current-sub');
+  const statusBox = document.getElementById('set-location-gps-status');
+
+  if (!('geolocation' in navigator)){
+    statusBox.style.display='block'; statusBox.className='gps-inline-status denied';
+    statusBox.textContent = "Geolocation isn't supported in this browser.";
+    return;
+  }
+
+  icon.textContent = '⏳'; label.textContent = 'Locating…'; sub.textContent = 'Waiting for GPS fix';
+  statusBox.style.display='block'; statusBox.className='gps-inline-status locating';
+  statusBox.textContent = 'Requesting your device location…';
+
+  navigator.geolocation.getCurrentPosition(async (pos)=>{
+    liveGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+    icon.textContent = '✅'; label.textContent = 'Current location found';
+    sub.textContent = `±${Math.round(liveGPS.accuracy)}m accuracy`;
+    statusBox.className='gps-inline-status granted';
+    statusBox.textContent = `GPS fix acquired (±${Math.round(liveGPS.accuracy)}m).`;
+
+    mapAnchor = { lat: liveGPS.lat, lng: liveGPS.lng };
+    navigateToScreen('confirm_location');
+    startWatching();
+  }, (err)=>{
+    icon.textContent = '⚠️'; label.textContent = 'Use current location';
+    sub.textContent = 'Tap to retry';
+    statusBox.className='gps-inline-status denied';
+    statusBox.textContent = err.code === err.PERMISSION_DENIED
+      ? 'Location permission denied. Enable it in your browser settings to auto-detect.'
+      : 'Could not get your location. Try again or search manually.';
+  }, { enableHighAccuracy:true, timeout:10000, maximumAge:0 });
+}
+
+function startWatching(){
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition((pos)=>{
+    liveGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+  }, ()=>{}, { enableHighAccuracy:true, timeout:15000, maximumAge:5000 });
+}
+
+function recenterOnGPS(){
+  if (!liveGPS){ useCurrentLocation(); return; }
+  mapAnchor = { lat: liveGPS.lat, lng: liveGPS.lng };
+  updateConfirmScreenFromAnchor();
+}
+
+// ---------------- Saved addresses ----------------
+const SAVED = {
+  home: { lat: 13.0569, lng: 80.2497, address: "#12 Cathedral Road, Central District, Chennai" },
+  work: { lat: 13.0604, lng: 80.2427, address: "Prestige Palladium Bayan, Nungambakkam, Chennai" }
+};
+function selectSavedLocation(key){
+  const s = SAVED[key];
+  mapAnchor = { lat: s.lat, lng: s.lng };
+  navigateToScreen('confirm_location');
+  document.getElementById('confirm-address-text').textContent = s.address;
+}
+
+// ---------------- Confirm-on-map screen ----------------
+async function updateConfirmScreenFromAnchor(){
+  const addrEl = document.getElementById('confirm-address-text');
+  addrEl.textContent = 'Locating…';
+  const address = await reverseGeocode(mapAnchor.lat, mapAnchor.lng);
+  addrEl.textContent = address;
+}
+
+function confirmLocation(){
+  selectedLocation = {
+    lat: mapAnchor.lat,
+    lng: mapAnchor.lng,
+    address: document.getElementById('confirm-address-text').textContent
+  };
+  document.getElementById('home-location-text').textContent = selectedLocation.address.split(',').slice(0,2).join(',');
+  const profLoc = document.getElementById('profile-location-text');
+  if (profLoc) profLoc.textContent = '📍 ' + selectedLocation.address.split(',').slice(0,2).join(',');
+  document.getElementById('sidebar-status').textContent =
+    `Set: ${selectedLocation.address}`;
+  refreshHomeDistances();
+  navigateToScreen('home');
+}
+
+// ---------------- Drag-to-adjust map ----------------
+const mapWrap = document.getElementById('confirm-map-wrap');
+
+function pxDeltaToLatLng(dx, dy, lat){
+  const metersPerDegLat = 111320;
+  const metersPerDegLng = 111320 * Math.cos(lat * Math.PI/180);
+  const dLat = -(dy * METERS_PER_PIXEL_AT_DEFAULT_ZOOM) / metersPerDegLat;
+  const dLng = -(dx * METERS_PER_PIXEL_AT_DEFAULT_ZOOM) / metersPerDegLng;
+  return { dLat, dLng };
+}
+
+function onDragStart(x, y){
+  dragState = { active:true, startX:x, startY:y, startLat:mapAnchor.lat, startLng:mapAnchor.lng };
+  mapWrap.style.backgroundPosition = mapWrap.style.backgroundPosition || '0px 0px';
+}
+function onDragMove(x, y){
+  if (!dragState.active) return;
+  const dx = x - dragState.startX;
+  const dy = y - dragState.startY;
+  mapWrap.style.backgroundPosition = `${dx}px ${dy}px`;
+  const { dLat, dLng } = pxDeltaToLatLng(dx, dy, dragState.startLat);
+  mapAnchor = { lat: dragState.startLat + dLat, lng: dragState.startLng + dLng };
+}
+function onDragEnd(){
+  if (!dragState.active) return;
+  dragState.active = false;
+  mapWrap.style.backgroundPosition = '0px 0px';
+  updateConfirmScreenFromAnchor();
+}
+
+mapWrap.addEventListener('mousedown', e => onDragStart(e.clientX, e.clientY));
+window.addEventListener('mousemove', e => onDragMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', onDragEnd);
+
+mapWrap.addEventListener('touchstart', e => { const t=e.touches[0]; onDragStart(t.clientX, t.clientY); }, {passive:true});
+mapWrap.addEventListener('touchmove', e => { const t=e.touches[0]; onDragMove(t.clientX, t.clientY); }, {passive:true});
+mapWrap.addEventListener('touchend', onDragEnd);
+
+window.addEventListener('beforeunload', ()=>{ if (watchId!==null) navigator.geolocation.clearWatch(watchId); });
+// ---------------- Email Verification Helper ----------------
+let webResendTimer = 60;
+let webResendInterval = null;
+
+function triggerEmailVerification() {
+  const emailInput = document.getElementById('signup-email');
+  const email = emailInput ? emailInput.value : 'neerhh5@gmail.com';
+  const display = document.getElementById('verify-email-display');
+  if (display) display.textContent = email;
+  
+  document.getElementById('email-verification-pending-card').style.display = 'block';
+  document.getElementById('email-verification-success-card').style.display = 'none';
+  
+  startWebResendTimer();
+  navigateToScreen('email_verification');
+}
+
+function startWebResendTimer() {
+  webResendTimer = 60;
+  const btn = document.getElementById('web-resend-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = `Resend Email in ${webResendTimer}s`;
+  }
+  if (webResendInterval) clearInterval(webResendInterval);
+  webResendInterval = setInterval(() => {
+    webResendTimer--;
+    if (btn) btn.textContent = `Resend Email in ${webResendTimer}s`;
+    if (webResendTimer <= 0) {
+      clearInterval(webResendInterval);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Resend Verification Email';
+      }
+    }
+  }, 1000);
+}
+
+function confirmWebEmailVerification() {
+  document.getElementById('email-verification-pending-card').style.display = 'none';
+  document.getElementById('email-verification-success-card').style.display = 'block';
+}
+
+function resendWebEmailVerification() {
+  alert('Verification email dispatched successfully!');
+  startWebResendTimer();
+}
+</script>
 </body>
 </html>

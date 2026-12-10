@@ -2,6 +2,7 @@ package com.example.localbusinesspromotionapp.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,9 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,8 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -44,15 +47,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import com.example.localbusinesspromotionapp.navigation.Screen
 import com.example.localbusinesspromotionapp.ui.components.BusinessBottomNav
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostOrange
-import com.example.localbusinesspromotionapp.ui.viewmodels.CreateCampaignViewModel
+import com.example.localbusinesspromotionapp.ui.theme.CharcoalObsidian
+import com.example.localbusinesspromotionapp.ui.theme.CyberEmerald
+import com.example.localbusinesspromotionapp.ui.theme.DeepObsidian
+import com.example.localbusinesspromotionapp.ui.theme.ElectricEmber
+import com.example.localbusinesspromotionapp.ui.theme.FrostedCardBorder
+import com.example.localbusinesspromotionapp.ui.theme.PureWhite
+import com.example.localbusinesspromotionapp.ui.theme.SlateGray
+import com.example.localbusinesspromotionapp.ui.theme.WarmCreamBg
 import com.example.localbusinesspromotionapp.ui.viewmodels.CampaignSubmissionState
-import com.example.localbusinesspromotionapp.data.models.CreateCampaignRequest
+import com.example.localbusinesspromotionapp.ui.viewmodels.CreateCampaignViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,8 +71,6 @@ fun CreateCampaignScreen(navController: NavController, viewModel: CreateCampaign
     var discountValue by remember { mutableStateOf("") }
     var buyCondition by remember { mutableStateOf("") }
     var getCondition by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf("") }
-    var endDate by remember { mutableStateOf("") }
 
     val submissionState by viewModel.submissionState.collectAsState()
 
@@ -83,85 +89,85 @@ fun CreateCampaignScreen(navController: NavController, viewModel: CreateCampaign
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LocalBoostBg)
+                .background(WarmCreamBg)
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
-            Column(modifier = Modifier.padding(24.dp)) {
+            Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CharcoalObsidian)
                     }
-                    Text("Create an Offer", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text("Create New Offer", fontSize = 24.sp, fontWeight = FontWeight.Black, color = CharcoalObsidian)
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // Hero Banner
+                // Hero Banner Box
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(140.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(LocalBoostOrange),
+                        .height(130.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(DeepObsidian),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Boost Your Business", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                        Text("Attract more customers with deals", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                        Text("Boost Your Foot Traffic", color = PureWhite, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                        Text("Target nearby shoppers with flash deals", color = PureWhite.copy(alpha = 0.7f), fontSize = 13.sp)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-                SectionTitle("OFFER DETAILS")
-                SignUpField(
-                    label = "Offer Title", 
-                    placeholder = "e.g. 20% off all coffees",
+                SectionTitleLabel("OFFER DETAILS")
+                CampaignInputField(
+                    label = "Offer Title",
+                    placeholder = "e.g. 20% off all artisanal coffees",
                     value = offerTitle,
                     onValueChange = { offerTitle = it }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                SignUpField(
-                    label = "Description", 
-                    placeholder = "Get 20% off any large coffee Monday to Friday. Valid with LocalBoost app only.",
+                CampaignInputField(
+                    label = "Description",
+                    placeholder = "Valid Monday through Friday. Show app at checkout.",
                     value = description,
                     onValueChange = { description = it }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionTitle("DISCOUNT TYPE")
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TypePill("% Percentage", selectedDiscountType == "Percentage", Modifier.weight(1f)) { selectedDiscountType = "Percentage" }
-                    TypePill("₹ Fixed", selectedDiscountType == "Fixed", Modifier.weight(1f)) { selectedDiscountType = "Fixed" }
-                    TypePill("BOGO", selectedDiscountType == "BOGO", Modifier.weight(1f)) { selectedDiscountType = "BOGO" }
+                SectionTitleLabel("DISCOUNT TYPE")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DiscountTypePill("% Percentage", selectedDiscountType == "Percentage", Modifier.weight(1f)) { selectedDiscountType = "Percentage" }
+                    DiscountTypePill("₹ Fixed", selectedDiscountType == "Fixed", Modifier.weight(1f)) { selectedDiscountType = "Fixed" }
+                    DiscountTypePill("BOGO", selectedDiscountType == "BOGO", Modifier.weight(1f)) { selectedDiscountType = "BOGO" }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 when (selectedDiscountType) {
-                    "Percentage" -> SignUpField(
-                        label = "Discount Value", 
+                    "Percentage" -> CampaignInputField(
+                        label = "Discount Percentage",
                         placeholder = "20%",
                         value = discountValue,
                         onValueChange = { discountValue = it }
                     )
-                    "Fixed" -> SignUpField(
-                        label = "Discount Amount", 
+                    "Fixed" -> CampaignInputField(
+                        label = "Discount Amount",
                         placeholder = "₹100",
                         value = discountValue,
                         onValueChange = { discountValue = it }
                     )
                     "BOGO" -> {
-                        SignUpField(
-                            label = "Buy Condition", 
+                        CampaignInputField(
+                            label = "Buy Condition",
                             placeholder = "e.g., Buy 1 Large Pizza",
                             value = buyCondition,
                             onValueChange = { buyCondition = it }
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        SignUpField(
-                            label = "Get Condition", 
+                        Spacer(modifier = Modifier.height(14.dp))
+                        CampaignInputField(
+                            label = "Get Condition",
                             placeholder = "e.g., Get 1 Medium Free",
                             value = getCondition,
                             onValueChange = { getCondition = it }
@@ -169,84 +175,80 @@ fun CreateCampaignScreen(navController: NavController, viewModel: CreateCampaign
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-                SectionTitle("VALIDITY")
-                SignUpField(
-                    label = "Start Date", 
-                    placeholder = "07 May 2026",
-                    value = startDate,
-                    onValueChange = { startDate = it }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                SignUpField(
-                    label = "End Date", 
-                    placeholder = "14 May 2026",
-                    value = endDate,
-                    onValueChange = { endDate = it }
-                )
+                Spacer(modifier = Modifier.height(28.dp))
 
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // Preview Box
+                // Live Preview Card
                 Surface(
-                    color = LocalBoostOrange.copy(alpha = 0.03f),
+                    color = PureWhite,
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, LocalBoostOrange.copy(alpha = 0.1f))
+                    border = BorderStroke(1.dp, FrostedCardBorder)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FlashOn, contentDescription = null, tint = LocalBoostOrange, modifier = Modifier.size(12.dp))
-                            Text(" Preview", color = LocalBoostOrange, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.FlashOn, contentDescription = null, tint = ElectricEmber, modifier = Modifier.size(14.dp))
+                            Text(" PREVIEW", color = ElectricEmber, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Brew & Bloom Coffee", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Brew & Bloom Coffee", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = CharcoalObsidian)
                         val previewText = when (selectedDiscountType) {
-                            "Percentage" -> "${discountValue.ifEmpty { "20%" }} off • Valid until ${endDate.ifEmpty { "14 May" }}"
-                            "Fixed" -> "${discountValue.ifEmpty { "₹100" }} off • Valid until ${endDate.ifEmpty { "14 May" }}"
-                            "BOGO" -> "Buy 1 Get 1 Free • Valid until ${endDate.ifEmpty { "14 May" }}"
+                            "Percentage" -> "${discountValue.ifEmpty { "20%" }} off • Valid 7 Days"
+                            "Fixed" -> "${discountValue.ifEmpty { "₹100" }} off • Valid 7 Days"
+                            "BOGO" -> "Buy 1 Get 1 Free • Valid 7 Days"
                             else -> ""
                         }
-                        Text(previewText, color = Color.Gray, fontSize = 12.sp)
+                        Text(previewText, color = SlateGray, fontSize = 13.sp)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Submission Error
+                if (submissionState is CampaignSubmissionState.Error) {
+                    Text(
+                        (submissionState as CampaignSubmissionState.Error).message,
+                        color = Color.Red,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
 
                 Button(
                     onClick = {
-                        val request = CreateCampaignRequest(
-                            offerTitle = offerTitle,
-                            description = description,
-                            discountType = selectedDiscountType,
-                            discountValue = discountValue,
-                            buyCondition = buyCondition,
-                            getCondition = getCondition,
-                            startDate = startDate,
-                            endDate = endDate
+                        val typeKey = when (selectedDiscountType) {
+                            "% Percentage", "Percentage" -> "percent_off"
+                            "₹ Fixed", "Fixed" -> "flat_off"
+                            "BOGO" -> "bogo"
+                            else -> "percent_off"
+                        }
+                        val numericValue = discountValue.filter { it.isDigit() || it == '.' }.toDoubleOrNull() ?: 0.0
+                        viewModel.createCampaign(
+                            title = offerTitle.ifBlank { "Special Offer" },
+                            description = description.ifBlank { "Limited time offer at our store" },
+                            type = typeKey,
+                            value = numericValue,
+                            radiusKm = 5.0,
+                            durationDays = 7,
+                            maxRedemptions = 100,
+                            colorHex = "#FF5E36",
+                            badgeText = when (typeKey) {
+                                "percent_off" -> "${numericValue.toInt()}% OFF"
+                                "flat_off" -> "₹${numericValue.toInt()} OFF"
+                                "bogo" -> "BOGO"
+                                else -> "DEAL"
+                            }
                         )
-                        viewModel.createCampaign(request)
                     },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = LocalBoostOrange),
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ElectricEmber),
                     shape = RoundedCornerShape(16.dp),
                     enabled = submissionState !is CampaignSubmissionState.Loading
                 ) {
                     if (submissionState is CampaignSubmissionState.Loading) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = PureWhite, modifier = Modifier.size(24.dp))
                     } else {
-                        Text("Publish Offer →", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Publish Offer Campaign →", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                
-                if (submissionState is CampaignSubmissionState.Error) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        (submissionState as CampaignSubmissionState.Error).message,
-                        color = Color.Red,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                }
-                
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
@@ -254,30 +256,57 @@ fun CreateCampaignScreen(navController: NavController, viewModel: CreateCampaign
 }
 
 @Composable
-fun TypePill(text: String, isSelected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        color = if (isSelected) Color.White else Color.Transparent,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            1.dp, 
-            if (isSelected) LocalBoostOrange else Color.LightGray.copy(alpha = 0.3f)
-        ),
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Box(modifier = Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text = text, 
-                color = if (isSelected) LocalBoostOrange else Color.Gray,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
-            )
-        }
+private fun SectionTitleLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Black,
+        color = SlateGray,
+        letterSpacing = 1.sp,
+        modifier = Modifier.padding(bottom = 10.dp)
+    )
+}
+
+@Composable
+private fun CampaignInputField(label: String, placeholder: String, value: String, onValueChange: (String) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CharcoalObsidian)
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder, color = SlateGray.copy(alpha = 0.4f)) },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = CharcoalObsidian,
+                unfocusedTextColor = CharcoalObsidian,
+                focusedContainerColor = PureWhite,
+                unfocusedContainerColor = PureWhite,
+                unfocusedBorderColor = FrostedCardBorder,
+                focusedBorderColor = ElectricEmber
+            ),
+            singleLine = true
+        )
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun CreateCampaignScreenPreview() {
-    val navController = rememberNavController()
-    CreateCampaignScreen(navController)
+private fun DiscountTypePill(text: String, isSelected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isSelected) ElectricEmber else PureWhite)
+            .border(1.dp, if (isSelected) ElectricEmber else FrostedCardBorder, RoundedCornerShape(12.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (isSelected) PureWhite else SlateGray,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
+        )
+    }
 }

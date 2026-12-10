@@ -1,242 +1,277 @@
 package com.example.localbusinesspromotionapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.localbusinesspromotionapp.navigation.Screen
-import com.example.localbusinesspromotionapp.ui.viewmodels.AuthViewModel
-import com.example.localbusinesspromotionapp.ui.viewmodels.AuthState
-import com.example.localbusinesspromotionapp.data.models.LoginRequest
+import com.example.localbusinesspromotionapp.ui.theme.ElectricEmber
+import com.example.localbusinesspromotionapp.ui.theme.FrostedCardBorder
+import com.example.localbusinesspromotionapp.ui.theme.NavyGradientStart
+import com.example.localbusinesspromotionapp.ui.theme.NavyHeaderGradient
+import com.example.localbusinesspromotionapp.ui.theme.PureWhite
+import com.example.localbusinesspromotionapp.ui.theme.SlateGray
+import com.example.localbusinesspromotionapp.ui.theme.TextDarkGray
+import com.example.localbusinesspromotionapp.ui.theme.WarmCreamBg
 
-// Design System Colors (matching image)
-private val LocalBoostOrange = Color(0xFFFF5733)
-private val LocalBoostHeaderBg = Color(0xFFFDF2F0)
-private val LocalBoostBg = Color(0xFFF9F7F2)
-
+/**
+ * Auth Choice Landing Screen — shown after onboarding or from sign out.
+ */
 @Composable
-fun AuthScreen(navController: NavController, viewModel: AuthViewModel = viewModel()) {
-    var isSignUpMode by remember { mutableStateOf(false) }
-    var isCustomer by remember { mutableStateOf(true) }
-    var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-    var localError by remember { mutableStateOf("") }
-    
-    val authState by viewModel.authState.collectAsState()
-
+fun AuthScreen(navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocalBoostBg)
+            .background(WarmCreamBg)
+            .verticalScroll(rememberScrollState())
     ) {
+        // Deep Navy Header Gradient Hero
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(NavyHeaderGradient)
+                .padding(top = 50.dp, bottom = 40.dp, start = 24.dp, end = 24.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "⚡ LocalBoost",
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Black,
+                    color = PureWhite
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Hyperlocal Promotions & Merchant Discovery",
+                    color = PureWhite.copy(alpha = 0.75f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            // Logo
+            Text(
+                text = "Select your portal to continue",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextDarkGray
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Shopper Card
+            AuthRoleCard(
+                icon = Icons.Default.ShoppingBag,
+                title = "I'm a Shopper",
+                badgeText = "CUSTOMER PORTAL 🛍️",
+                subtitle = "Discover local deals, earn rewards, and explore nearby businesses",
+                buttonLabel = "Continue as Shopper →",
+                buttonColor = ElectricEmber,
+                onClick = { navController.navigate(Screen.ShopperSignIn.route) }
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Business Card
+            AuthRoleCard(
+                icon = Icons.Default.Storefront,
+                title = "I'm a Business Owner",
+                badgeText = "MERCHANT CONSOLE 🏬",
+                subtitle = "List your business, run flash campaigns, and grow your local footprint",
+                buttonLabel = "Continue as Business Owner →",
+                buttonColor = NavyGradientStart,
+                onClick = { navController.navigate(Screen.BusinessSignIn.route) }
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Quick Direct Links
             Text(
                 text = buildAnnotatedString {
-                    withStyle(style = SpanStyle(color = Color.Black)) { append("Local") }
-                    withStyle(style = SpanStyle(color = LocalBoostOrange)) { append("|") }
-                    withStyle(style = SpanStyle(color = Color.Black)) { append("Boost") }
+                    append("New customer? ")
+                    withStyle(SpanStyle(color = ElectricEmber, fontWeight = FontWeight.Bold)) {
+                        append("Create Shopper Account")
+                    }
                 },
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Black
-            )
-            
-            Text(
-                text = if (isSignUpMode) "Create a new account" else "Sign in to your account",
-                color = Color.Gray,
                 fontSize = 14.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                color = SlateGray,
+                modifier = Modifier.clickable { navController.navigate(Screen.ShopperSignUp.route) }
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (isSignUpMode) {
-                // Toggle Switch for Role
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .border(1.dp, Color.LightGray.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(2.dp)
-                            .background(if (isCustomer) LocalBoostOrange else Color.Transparent, RoundedCornerShape(10.dp))
-                            .clickable { isCustomer = true },
-                        contentAlignment = Alignment.Center
-                    ) { Text("Customer", color = if (isCustomer) Color.White else Color.Gray, fontWeight = FontWeight.Bold) }
-                    
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(2.dp)
-                            .background(if (!isCustomer) LocalBoostOrange else Color.Transparent, RoundedCornerShape(10.dp))
-                            .clickable { isCustomer = false },
-                        contentAlignment = Alignment.Center
-                    ) { Text("Business Owner", color = if (!isCustomer) Color.White else Color.Gray, fontWeight = FontWeight.Bold) }
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                SignUpField(label = "FULL NAME", placeholder = "Arjun Kumar", value = fullName, onValueChange = { fullName = it })
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // Common Fields
-            SignUpField(label = "EMAIL", placeholder = "arjun@email.com", value = email, onValueChange = { email = it })
-            Spacer(modifier = Modifier.height(16.dp))
-            SignUpField(label = "PASSWORD", placeholder = if (isSignUpMode) "Create a strong password" else "Enter password", value = password, onValueChange = { password = it }, isPassword = true)
-            
-            if (isSignUpMode) {
-                Spacer(modifier = Modifier.height(16.dp))
-                SignUpField(label = "CONFIRM PASSWORD", placeholder = "Repeat password", value = confirmPassword, onValueChange = { confirmPassword = it }, isPassword = true)
-            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = buildAnnotatedString {
+                    append("New business owner? ")
+                    withStyle(SpanStyle(color = ElectricEmber, fontWeight = FontWeight.Bold)) {
+                        append("Register Business Account")
+                    }
+                },
+                fontSize = 14.sp,
+                color = SlateGray,
+                modifier = Modifier.clickable { navController.navigate(Screen.BusinessSignUp.route) }
+            )
 
             Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
 
-            // Action Button
-            Button(
-                onClick = {
-                    localError = ""
-                    if (isSignUpMode) {
-                        if (password != confirmPassword) {
-                            localError = "Passwords do not match."
-                            return@Button
-                        }
-                        if (password.length < 6) {
-                            localError = "Password must be at least 6 characters."
-                            return@Button
-                        }
-                        viewModel.signUp(fullName, email, password, isCustomer)
-                    } else {
-                        viewModel.signIn(email, password)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = LocalBoostOrange),
-                shape = RoundedCornerShape(16.dp),
-                enabled = authState !is AuthState.Loading
+@Composable
+private fun AuthRoleCard(
+    icon: ImageVector,
+    title: String,
+    badgeText: String,
+    subtitle: String,
+    buttonLabel: String,
+    buttonColor: Color,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        border = BorderStroke(1.dp, FrostedCardBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                color = buttonColor.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(8.dp)
             ) {
-                if (authState is AuthState.Loading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                } else {
-                    Text(if (isSignUpMode) "Create Account →" else "Sign In →", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            
-            // Error handling
-            if (localError.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(localError, color = Color.Red, fontSize = 14.sp)
-            } else if (authState is AuthState.Error) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text((authState as AuthState.Error).message, color = Color.Red, fontSize = 14.sp)
-            }
-            
-            // State handling routing
-            LaunchedEffect(authState) {
-                when (authState) {
-                    is AuthState.SignUpSuccess -> {
-                        if (isCustomer) {
-                            navController.navigate(Screen.CustomerHome.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
-                        } else {
-                            navController.navigate(Screen.BusinessDashboard.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
-                        }
-                    }
-                    is AuthState.SignInSuccess -> {
-                        val role = (authState as AuthState.SignInSuccess).role
-                        if (role == "business") {
-                            navController.navigate(Screen.BusinessDashboard.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
-                        } else {
-                            navController.navigate(Screen.CustomerHome.route) { popUpTo(Screen.Auth.route) { inclusive = true } }
-                        }
-                    }
-                    else -> {}
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Footer Toggle
-            Row(horizontalArrangement = Arrangement.Center) {
-                Text(if (isSignUpMode) "Already have an account? " else "Don't have an account? ", color = Color.Gray, fontSize = 14.sp)
                 Text(
-                    if (isSignUpMode) "Sign In" else "Sign Up", 
-                    color = LocalBoostOrange, 
-                    fontSize = 14.sp, 
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable {
-                        isSignUpMode = !isSignUpMode
-                        viewModel.resetState()
-                        localError = ""
-                    }
+                    text = badgeText,
+                    color = buttonColor,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(buttonColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = buttonColor, modifier = Modifier.size(32.dp))
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF111827))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                subtitle,
+                fontSize = 13.sp,
+                color = SlateGray,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(buttonLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PureWhite)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Shared input field used by Shopper and Business auth screens.
+ */
 @Composable
-fun SignUpField(label: String, placeholder: String, value: String, onValueChange: (String) -> Unit, isPassword: Boolean = false) {
+internal fun AuthInputField(
+    label: String,
+    placeholder: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isPassword: Boolean = false,
+    imeAction: ImeAction = ImeAction.Next
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.Gray,
-            letterSpacing = 0.5.sp
+            fontWeight = FontWeight.Black,
+            color = SlateGray,
+            letterSpacing = 1.sp
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, color = Color.Gray.copy(alpha = 0.5f)) },
-            shape = RoundedCornerShape(12.dp),
+            placeholder = { Text(placeholder, color = SlateGray.copy(alpha = 0.5f), fontSize = 14.sp) },
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                disabledContainerColor = Color.White,
-                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
-                focusedBorderColor = LocalBoostOrange
+                focusedContainerColor = PureWhite,
+                unfocusedContainerColor = PureWhite,
+                focusedBorderColor = ElectricEmber,
+                unfocusedBorderColor = FrostedCardBorder
             ),
             singleLine = true,
-            visualTransformation = if (isPassword) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
+            visualTransformation = if (isPassword) PasswordVisualTransformation()
+                                   else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction)
         )
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun AuthScreenPreview() {
-    val navController = rememberNavController()
-    AuthScreen(navController)
 }

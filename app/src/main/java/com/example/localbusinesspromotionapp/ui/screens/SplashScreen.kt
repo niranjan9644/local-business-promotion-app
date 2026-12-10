@@ -33,11 +33,21 @@ import com.example.localbusinesspromotionapp.navigation.Screen
 import com.example.localbusinesspromotionapp.ui.theme.LocalBoostOrange
 import kotlinx.coroutines.delay
 
+import com.example.localbusinesspromotionapp.data.FirebaseAuthRepository
+
 @Composable
 fun SplashScreen(navController: NavController) {
-    val navigateToOnboarding = {
-        navController.navigate(Screen.Onboarding.route) {
-            popUpTo(Screen.Splash.route) { inclusive = true }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val navigateToNext = {
+        if (com.example.localbusinesspromotionapp.data.local.UserSessionManager.isLoggedIn(context)) {
+            navController.navigate(Screen.CustomerHome.route) {
+                popUpTo(Screen.Splash.route) { inclusive = true }
+            }
+        } else {
+            navController.navigate(Screen.Onboarding.route) {
+                popUpTo(Screen.Splash.route) { inclusive = true }
+            }
         }
     }
 
@@ -67,7 +77,9 @@ fun SplashScreen(navController: NavController) {
         textOffsetY.animateTo(0f, animationSpec = tween(800))
         
         delay(2500)
-        navigateToOnboarding()
+
+        // Route to next destination
+        navigateToNext()
     }
 
     // Soft blinking for "Tap to continue"
@@ -85,7 +97,7 @@ fun SplashScreen(navController: NavController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0A0A0A))
-            .clickable { navigateToOnboarding() },
+            .clickable { navigateToNext() },
         contentAlignment = Alignment.Center
     ) {
         // Radar/Sonar Background Effect with pulsing

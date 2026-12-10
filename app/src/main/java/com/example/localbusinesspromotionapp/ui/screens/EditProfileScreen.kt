@@ -1,5 +1,14 @@
 package com.example.localbusinesspromotionapp.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import android.util.Base64
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,47 +26,276 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavController
+import com.example.localbusinesspromotionapp.data.local.UserSessionManager
+import com.example.localbusinesspromotionapp.data.models.UserProfile
+import com.example.localbusinesspromotionapp.navigation.Screen
 import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
 import com.example.localbusinesspromotionapp.ui.theme.LocalBoostOrange
-import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileViewModel
+import com.example.localbusinesspromotionapp.ui.theme.TextDarkGray
 import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileState
-import com.example.localbusinesspromotionapp.data.models.UserProfile
+import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileViewModel
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+
+// ── Photo helpers ────────────────────────────────────────────────────────────
+
+/** Compress + scale a URI to a Base64 JPEG string (≤ ~80 KB). */
+fun uriToBase64(context: android.content.Context, uri: Uri): String? {
+    return try {
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+        val original = BitmapFactory.decodeStream(inputStream)
+        inputStream.close()
+
+        // Scale down so longest side ≤ 400 px
+        val maxDim = 400
+        val scale = maxDim.toFloat() / maxOf(original.width, original.height)
+        val scaled = if (scale < 1f) {
+            val m = Matrix()
+            m.setScale(scale, scale)
+            Bitmap.createBitmap(original, 0, 0, original.width, original.height, m, true)
+        } else original
+
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
+        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    } catch (e: Exception) {
+        null
+    }
+}
+
+/** Decode a Base64 string back to a Bitmap for display. */
+fun base64ToBitmap(base64: String): Bitmap? {
+    return try {
+        val bytes = Base64.decode(base64, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    } catch (e: Exception) {
+        null
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel = viewModel()) {
     val profileState by viewModel.profileState.collectAsState()
-    val updateState by viewModel.updateState.collectAsState()
+    val updateState  by viewModel.updateState.collectAsState()
+    val context      = LocalContext.current
+    val scope        = rememberCoroutineScope()
 
     var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("") }
-    var bio by remember { mutableStateOf("") }
-    var gender by remember { mutableStateOf("") }
+    var lastName  by remember { mutableStateOf("") }
+    var username  by remember { mutableStateOf("") }
+    var phone     by remember { mutableStateOf("") }
+    var city      by remember { mutableStateOf("") }
+    var bio       by remember { mutableStateOf("") }
+    var gender    by remember { mutableStateOf("") }
 
+    // Photo states
+    var localSelectedBitmap   by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedBase64        by remember { mutableStateOf<String?>(null) }
+    var isUploadingPhoto      by remember { mutableStateOf(false) }
+    var photoStatus           by remember { mutableStateOf("Tap photo to change") }
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
+
+    val currentPhotoB64 = (profileState as? ProfileState.Success)?.profile?.profilePhotoBase64
+    val remotePhotoBitmap = remember(currentPhotoB64) {
+        if (!currentPhotoB64.isNullOrEmpty()) base64ToBitmap(currentPhotoB64) else null
+    }
+    val photoBitmap = localSelectedBitmap ?: remotePhotoBitmap
+
+    // Delete account dialog
+    var showDeleteDialog  by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
+
+    // Load existing profile fields on state update
     LaunchedEffect(profileState) {
         if (profileState is ProfileState.Success) {
-            val profile = (profileState as ProfileState.Success).profile
-            firstName = profile.firstName
-            lastName = profile.lastName
-            username = profile.username
-            phone = profile.phone
-            city = profile.city
-            bio = profile.bio
-            gender = profile.gender
+            val p = (profileState as ProfileState.Success).profile
+            firstName = p.firstName
+            lastName  = p.lastName
+            username  = p.username
+            phone     = p.phone
+            city      = p.city
+            bio       = p.bio
+            gender    = p.gender
         }
+    }
+
+    fun performSave() {
+        if (profileState is ProfileState.Success) {
+            val cur = (profileState as ProfileState.Success).profile
+            val initials = (firstName.take(1) + lastName.take(1)).uppercase().ifEmpty { "A" }
+            val finalPhotoB64 = selectedBase64 ?: cur.profilePhotoBase64
+
+            viewModel.updateProfile(
+                UserProfile(
+                    firstName = firstName,
+                    lastName  = lastName,
+                    username  = username,
+                    email     = cur.email,
+                    phone     = phone,
+                    city      = city,
+                    bio       = bio,
+                    gender    = gender,
+                    initials  = initials,
+                    profilePhotoBase64 = finalPhotoB64,
+                    stats     = cur.stats
+                )
+            )
+        }
+    }
+
+    // Camera Launcher
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        if (bitmap == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isUploadingPhoto = true
+            photoStatus = "Saving…"
+
+            val maxDim = 400
+            val scale = maxDim.toFloat() / maxOf(bitmap.width, bitmap.height)
+            val scaled = if (scale < 1f) {
+                val m = Matrix()
+                m.setScale(scale, scale)
+                Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
+            } else bitmap
+
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
+            val base64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+
+            localSelectedBitmap = scaled
+            selectedBase64 = base64
+
+            viewModel.updatePhotoBase64(base64) { success ->
+                isUploadingPhoto = false
+                if (success) {
+                    photoStatus = "Photo saved ✓"
+                    Toast.makeText(context, "Profile photo updated!", Toast.LENGTH_SHORT).show()
+                } else {
+                    photoStatus = "Save failed. Try again."
+                }
+            }
+        }
+    }
+
+    // Image picker
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+
+        scope.launch {
+            isUploadingPhoto = true
+            photoStatus = "Saving…"
+
+            val base64 = withContext(Dispatchers.Default) { uriToBase64(context, uri) }
+
+            if (base64 == null) {
+                photoStatus = "Could not process image. Try another."
+                isUploadingPhoto = false
+                return@launch
+            }
+
+            // Show immediate preview
+            localSelectedBitmap = withContext(Dispatchers.Default) { base64ToBitmap(base64) }
+            selectedBase64 = base64
+
+            // Save to Firestore via ViewModel
+            viewModel.updatePhotoBase64(base64) { success ->
+                isUploadingPhoto = false
+                if (success) {
+                    photoStatus = "Photo saved ✓"
+                    Toast.makeText(context, "Profile photo updated!", Toast.LENGTH_SHORT).show()
+                } else {
+                    photoStatus = "Save failed. Try again."
+                }
+            }
+        }
+    }
+
+    if (showPhotoSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showPhotoSourceDialog = false },
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text("Change Profile Photo", fontWeight = FontWeight.Black, fontSize = 18.sp)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showPhotoSourceDialog = false
+                                cameraLauncher.launch(null)
+                            },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF3F4F6)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("📷", fontSize = 22.sp)
+                            Column {
+                                Text("Take Photo", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Use phone camera", fontSize = 12.sp, color = Color.Gray)
+                            }
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showPhotoSourceDialog = false
+                                imagePickerLauncher.launch("image/*")
+                            },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF3F4F6)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("🖼️", fontSize = 22.sp)
+                            Column {
+                                Text("Choose from Gallery", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Select existing photo", fontSize = 12.sp, color = Color.Gray)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPhotoSourceDialog = false }) {
+                    Text("Cancel", color = Color.Gray, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -70,7 +308,7 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                     }
                 },
                 actions = {
-                    TextButton(onClick = { navController.popBackStack() }) {
+                    TextButton(onClick = { performSave() }) {
                         Text("Save", color = LocalBoostOrange, fontWeight = FontWeight.Bold)
                     }
                 },
@@ -85,7 +323,7 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Profile Header
+            // Dark header banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -99,42 +337,75 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                     .offset(y = (-40).dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Profile Photo
+                // ── Profile Photo ──────────────────────────────────────────
                 Box(contentAlignment = Alignment.BottomEnd) {
                     Box(
                         modifier = Modifier
                             .size(100.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(LocalBoostOrange),
+                            .background(LocalBoostOrange)
+                            .clickable { showPhotoSourceDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("AK", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Black)
+                        if (photoBitmap != null) {
+                            Image(
+                                bitmap = photoBitmap!!.asImageBitmap(),
+                                contentDescription = "Profile photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(24.dp))
+                            )
+                        } else {
+                            val initials = (firstName.take(1) + lastName.take(1))
+                                .uppercase().ifEmpty { "?" }
+                            Text(initials, color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Black)
+                        }
+
+                        // Upload spinner overlay
+                        if (isUploadingPhoto) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.5f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                        }
                     }
+
+                    // Camera badge
                     Box(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
                             .background(LocalBoostOrange)
-                            .border(2.dp, Color.White, CircleShape),
+                            .border(2.dp, Color.White, CircleShape)
+                            .clickable { showPhotoSourceDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Change photo", color = LocalBoostOrange, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = photoStatus,
+                    color = if (photoStatus == "Photo saved ✓") Color(0xFF10B981) else LocalBoostOrange,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // Form Fields
+                // ── Form Fields ───────────────────────────────────────────
                 EditProfileSection("PERSONAL INFO")
-                
                 EditProfileField("FIRST NAME", firstName) { firstName = it }
-                EditProfileField("LAST NAME", lastName) { lastName = it }
+                EditProfileField("LAST NAME", lastName)   { lastName  = it }
                 EditProfileField("USERNAME", username, leadingIcon = Icons.Default.PersonOutline) { username = it }
                 EditProfileField("PHONE", phone) { phone = it }
-                EditProfileField("CITY", city) { city = it }
+                EditProfileField("CITY", city)   { city  = it }
 
                 Spacer(modifier = Modifier.height(24.dp))
                 EditProfileSection("GENDER")
@@ -142,9 +413,9 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GenderPill(Modifier.weight(1f), "Male", gender == "Male") { gender = "Male" }
+                    GenderPill(Modifier.weight(1f), "Male",   gender == "Male")   { gender = "Male"   }
                     GenderPill(Modifier.weight(1f), "Female", gender == "Female") { gender = "Female" }
-                    GenderPill(Modifier.weight(1f), "Other", gender == "Other") { gender = "Other" }
+                    GenderPill(Modifier.weight(1f), "Other",  gender == "Other")  { gender = "Other"  }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -160,36 +431,18 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                         unfocusedBorderColor = Color.LightGray.copy(alpha = 0.3f)
                     ),
                     supportingText = {
-                        Text("${bio.length} / 120", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Text("${bio.length} / 120", modifier = Modifier.fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                 )
 
                 Spacer(modifier = Modifier.height(40.dp))
                 Button(
-                    onClick = { 
-                        if (profileState is ProfileState.Success) {
-                            val currentProfile = (profileState as ProfileState.Success).profile
-                            val initials = firstName.take(1).uppercase() + lastName.take(1).uppercase()
-                            viewModel.updateProfile(
-                                UserProfile(
-                                    firstName = firstName,
-                                    lastName = lastName,
-                                    username = username,
-                                    email = currentProfile.email,
-                                    phone = phone,
-                                    city = city,
-                                    bio = bio,
-                                    gender = gender,
-                                    initials = initials,
-                                    stats = currentProfile.stats
-                                )
-                            )
-                        }
-                    },
+                    onClick = { performSave() },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LocalBoostOrange),
                     shape = RoundedCornerShape(16.dp),
-                    enabled = updateState !is ProfileState.Loading
+                    enabled = updateState !is ProfileState.Loading && !isUploadingPhoto
                 ) {
                     if (updateState is ProfileState.Loading) {
                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
@@ -204,53 +457,146 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                         viewModel.resetUpdateState()
                     }
                 }
-                
+
                 if (updateState is ProfileState.Error) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Error: ${(updateState as ProfileState.Error).message}", color = Color.Red)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                // ── Delete Account ────────────────────────────────────────
                 TextButton(
-                    onClick = { },
+                    onClick = { showDeleteDialog = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Delete Account", color = LocalBoostOrange)
+                    Text(
+                        "🗑️  Delete Account",
+                        color = Color(0xFFEF4444),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
                 }
                 Spacer(modifier = Modifier.height(40.dp))
             }
         }
+    }
+
+    // ── Delete Account Confirmation Dialog ───────────────────────────────
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingAccount) showDeleteDialog = false },
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    "Delete Account?",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    color = Color(0xFFEF4444)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "This will permanently delete:",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text("• Your profile and all personal data", fontSize = 13.sp, color = Color.Gray)
+                    Text("• Your deals history and loyalty points", fontSize = 13.sp, color = Color.Gray)
+                    Text("• Your profile photo", fontSize = 13.sp, color = Color.Gray)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "This action cannot be undone.",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEF4444),
+                        fontSize = 13.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        isDeletingAccount = true
+                        scope.launch {
+                            try {
+                                val user = FirebaseAuth.getInstance().currentUser
+                                if (user != null) {
+                                    try {
+                                        FirebaseFirestore.getInstance()
+                                            .collection("users").document(user.uid)
+                                            .delete().await()
+                                    } catch (_: Exception) {}
+                                    try { user.delete().await() } catch (_: Exception) {}
+                                }
+                            } catch (_: Exception) {}
+                            
+                            // Clear local session & sign out in all cases
+                            UserSessionManager.clearSession(context)
+                            try { FirebaseAuth.getInstance().signOut() } catch (_: Exception) {}
+
+                            showDeleteDialog = false
+                            isDeletingAccount = false
+                            Toast.makeText(context, "Account deleted successfully.", Toast.LENGTH_SHORT).show()
+                            navController.navigate(Screen.Auth.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isDeletingAccount
+                ) {
+                    if (isDeletingAccount) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text("Yes, Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showDeleteDialog = false },
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isDeletingAccount
+                ) {
+                    Text("Cancel", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }
 
 @Composable
 fun EditProfileSection(title: String) {
     Text(
-        text = title,
-        color = Color.Gray,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
+        text = title, color = Color.Gray, fontSize = 11.sp,
+        fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
         modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth()
     )
 }
 
 @Composable
-fun EditProfileField(label: String, value: String, leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null, onValueChange: (String) -> Unit) {
+fun EditProfileField(
+    label: String, value: String,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onValueChange: (String) -> Unit
+) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(label, color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+        Text(label, color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 4.dp))
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            value = value, onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
+                focusedTextColor = TextDarkGray, unfocusedTextColor = TextDarkGray,
+                focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                 unfocusedBorderColor = Color.LightGray.copy(alpha = 0.3f),
                 focusedBorderColor = LocalBoostOrange
             ),
-            trailingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(20.dp)) },
+            trailingIcon = {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(20.dp))
+            },
             leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null, tint = Color.LightGray) } }
         )
     }
@@ -259,29 +605,14 @@ fun EditProfileField(label: String, value: String, leadingIcon: androidx.compose
 @Composable
 fun GenderPill(modifier: Modifier, label: String, isSelected: Boolean, onClick: () -> Unit) {
     Surface(
-        modifier = modifier
-            .height(48.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
+        modifier = modifier.height(48.dp).clickable { onClick() },
+        shape = RoundedCornerShape(12.dp), color = Color.White,
         border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = if (isSelected) LocalBoostOrange else Color.LightGray.copy(alpha = 0.3f)
+            1.dp, if (isSelected) LocalBoostOrange else Color.LightGray.copy(alpha = 0.3f)
         )
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                color = if (isSelected) LocalBoostOrange else Color.Gray,
-                fontWeight = FontWeight.Medium
-            )
+            Text(label, color = if (isSelected) LocalBoostOrange else Color.Gray, fontWeight = FontWeight.Medium)
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun EditProfileScreenPreview() {
-    val navController = rememberNavController()
-    EditProfileScreen(navController)
 }

@@ -1,5 +1,11 @@
 package com.example.localbusinesspromotionapp.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,392 +23,464 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Store
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.navigation.NavController
+import com.example.localbusinesspromotionapp.data.local.UserSessionManager
 import com.example.localbusinesspromotionapp.navigation.Screen
-import com.example.localbusinesspromotionapp.ui.viewmodels.BusinessDashboardViewModel
-import com.example.localbusinesspromotionapp.ui.viewmodels.BusinessDashboardState
 import com.example.localbusinesspromotionapp.ui.components.BusinessBottomNav
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostOrange
-import com.example.localbusinesspromotionapp.ui.theme.PrimaryBlue
+import com.example.localbusinesspromotionapp.ui.theme.BackgroundCream
+import com.example.localbusinesspromotionapp.ui.theme.CardBorder
+import com.example.localbusinesspromotionapp.ui.theme.CardWhite
+import com.example.localbusinesspromotionapp.ui.theme.ChampagneGold
+import com.example.localbusinesspromotionapp.ui.theme.LiveEmerald
+import com.example.localbusinesspromotionapp.ui.theme.NavyHeaderGradient
+import com.example.localbusinesspromotionapp.ui.theme.NavyIconTile
+import com.example.localbusinesspromotionapp.ui.theme.PrimaryOrange
+import com.example.localbusinesspromotionapp.ui.theme.TextDarkGray
+import com.example.localbusinesspromotionapp.ui.theme.TextMutedGray
+import com.example.localbusinesspromotionapp.ui.viewmodels.BusinessDashboardViewModel
+import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileState
+import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileViewModel
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Dedicated Business Owner Console Screen — rendered ONLY for Business Owner accounts.
+ */
 @Composable
-fun BusinessDashboardScreen(navController: NavController, viewModel: BusinessDashboardViewModel = viewModel()) {
+fun BusinessDashboardScreen(
+    navController: NavController,
+    viewModel: BusinessDashboardViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val profileState by profileViewModel.profileState.collectAsState()
     val dashboardState by viewModel.dashboardState.collectAsState()
 
+    var showWelcomeBanner by remember { mutableStateOf(false) }
+    var welcomeBizName by remember { mutableStateOf("") }
+
+    val profileName = if (profileState is ProfileState.Success) {
+        val prof = (profileState as ProfileState.Success).profile
+        if (prof.username.isNotBlank()) prof.username else prof.firstName
+    } else ""
+
+    val rawUserName = UserSessionManager.getUserName(context)
+    val userName = when {
+        profileName.isNotBlank() -> profileName
+        rawUserName.isNotBlank() -> rawUserName
+        else -> "Owner"
+    }
+
+    LaunchedEffect(profileState) {
+        val shouldShowToday = com.example.localbusinesspromotionapp.data.local.UserSessionManager.shouldShowWelcomeToday(context)
+        if (shouldShowToday && profileState is ProfileState.Success) {
+            val prof = (profileState as ProfileState.Success).profile
+            welcomeBizName = if (prof.firstName.isBlank()) prof.username else prof.firstName
+            showWelcomeBanner = true
+            com.example.localbusinesspromotionapp.data.local.UserSessionManager.markWelcomeShownToday(context)
+            com.example.localbusinesspromotionapp.data.FirebaseAuthRepository().markWelcomeSeen(prof.uid, "business")
+        }
+    }
+
+    LaunchedEffect(showWelcomeBanner) {
+        if (showWelcomeBanner) {
+            delay(6000)
+            showWelcomeBanner = false
+        }
+    }
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Business Center", fontSize = 14.sp, color = Color.Black)
-                        if (dashboardState is BusinessDashboardState.Success) {
-                            Text((dashboardState as BusinessDashboardState.Success).data.businessName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue)
-                        } else {
-                            Text("Loading...", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue)
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { navController.navigate(Screen.Notifications.route) }) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = PrimaryBlue)
-                    }
-                    IconButton(onClick = { /* Profile */ }) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(LocalBoostOrange.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val initials = if (dashboardState is BusinessDashboardState.Success) {
-                                (dashboardState as BusinessDashboardState.Success).data.initials
-                            } else {
-                                ""
-                            }
-                            Text(initials, color = LocalBoostOrange, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
-        },
         bottomBar = {
             BusinessBottomNav(navController, currentRoute = Screen.BusinessDashboard.route)
         }
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LocalBoostBg)
+                .background(BackgroundCream)
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-
-            when (val state = dashboardState) {
-                is BusinessDashboardState.Loading -> {
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = PrimaryBlue)
+            // 1. Console Header Bar (Navy Gradient)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NavyHeaderGradient)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    Surface(
+                        color = Color.White.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clickable { navController.popBackStack() }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Business Owner Console",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                 }
-                is BusinessDashboardState.Error -> {
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                            Text("Error: ${state.message}", color = Color.Red)
-                        }
-                    }
-                }
-                is BusinessDashboardState.Success -> {
-                    val data = state.data
-                    
-                    // Stats Overview
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            StatCard(
-                                modifier = Modifier.weight(1f),
-                                title = data.monthlySales.title,
-                                value = data.monthlySales.value,
-                                percentage = data.monthlySales.percentage,
-                                icon = Icons.Default.TrendingUp,
-                                color = Color(0xFF4CAF50)
-                            )
-                            StatCard(
-                                modifier = Modifier.weight(1f),
-                                title = data.newLeads.title,
-                                value = data.newLeads.value,
-                                percentage = data.newLeads.percentage,
-                                icon = Icons.Default.Groups,
-                                color = PrimaryBlue
-                            )
-                        }
-                    }
 
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            StatCard(
-                                modifier = Modifier.weight(1f),
-                                title = data.storeVisits.title,
-                                value = data.storeVisits.value,
-                                percentage = data.storeVisits.percentage,
-                                icon = Icons.Default.Groups,
-                                color = LocalBoostOrange
-                            )
-                            StatCard(
-                                modifier = Modifier.weight(1f),
-                                title = data.avgRating.title,
-                                value = data.avgRating.value,
-                                percentage = data.avgRating.percentage,
-                                icon = Icons.Default.Star,
-                                color = Color(0xFFFFC107)
-                            )
-                        }
-                    }
 
-                    // Quick Actions
-                    item {
+            }
+
+            // Welcome banner if newly onboarded merchant
+            AnimatedVisibility(
+                visible = showWelcomeBanner,
+                enter = slideInVertically() + fadeIn(),
+                exit = slideOutVertically() + fadeOut()
+            ) {
+                Surface(
+                    color = LiveEmerald,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showWelcomeBanner = false }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(
-                            "QUICK ACTIONS",
-                            fontSize = 12.sp,
+                            text = "🎉 Welcome aboard, ${if (welcomeBizName.isBlank()) "Partner" else welcomeBizName}! 👋 Let's get your first campaign live.",
+                            color = Color.White,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            letterSpacing = 1.sp
+                            modifier = Modifier.weight(1f)
                         )
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionItem(
-                                modifier = Modifier.weight(1f),
-                                title = "Boost Ad",
-                                icon = Icons.Default.Campaign,
-                                containerColor = LocalBoostOrange.copy(alpha = 0.1f),
-                                contentColor = LocalBoostOrange,
-                                onClick = { navController.navigate(Screen.CreateCampaign.route) }
-                            )
-                            QuickActionItem(
-                                modifier = Modifier.weight(1f),
-                                title = "Analytics",
-                                icon = Icons.Default.Analytics,
-                                containerColor = PrimaryBlue.copy(alpha = 0.1f),
-                                contentColor = PrimaryBlue,
-                                onClick = { navController.navigate(Screen.Analytics.route) }
-                            )
-                            QuickActionItem(
-                                modifier = Modifier.weight(1f),
-                                title = "Add Item",
-                                icon = Icons.Default.Add,
-                                containerColor = Color(0xFFE8F5E9),
-                                contentColor = Color(0xFF4CAF50),
-                                onClick = { /* Manage Inventory */ }
-                            )
-                        }
-                    }
-
-                    // Active Campaign
-                    if (data.activeCampaign != null) {
-                        item {
-                            DashboardSectionHeader("Active Campaign")
-                            ActiveCampaignCard(
-                                title = data.activeCampaign.title,
-                                status = data.activeCampaign.status,
-                                reach = data.activeCampaign.reach,
-                                daysLeft = data.activeCampaign.daysLeft
-                            )
-                        }
-                    }
-
-                    // Recent Reviews
-                    if (data.recentReview != null) {
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                DashboardSectionHeader("Recent Reviews")
-                                Text("See All", color = PrimaryBlue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            ReviewCard(
-                                name = data.recentReview.name,
-                                comment = data.recentReview.comment,
-                                rating = data.recentReview.rating
-                            )
+                        IconButton(onClick = { showWelcomeBanner = false }, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = Color.White)
                         }
                     }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // 2. Merchant Profile Card
+                item {
+                    val dashboardData = (dashboardState as? com.example.localbusinesspromotionapp.ui.viewmodels.BusinessDashboardState.Success)?.data
+                    val bizName = dashboardData?.businessName ?: "Brew & Bloom Coffee"
+                    val initials = dashboardData?.initials ?: userName.take(1).uppercase()
+                    val ratingText = dashboardData?.avgRating?.value ?: "4.6"
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = NavyIconTile),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(PrimaryOrange),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(initials, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        bizName,
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        color = ChampagneGold.copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(4.dp),
+                                        border = BorderStroke(1.dp, ChampagneGold)
+                                    ) {
+                                        Text(
+                                            "PRO",
+                                            color = ChampagneGold,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Black,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    "Owner: $userName",
+                                    color = Color.White.copy(alpha = 0.7f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(LiveEmerald)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        "Verified • $ratingText ★ Rating",
+                                        color = LiveEmerald,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                color = Color.White.copy(alpha = 0.15f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.clickable { navController.navigate(Screen.CustomerHome.route) }
+                            ) {
+                                Text(
+                                    "Customer Feed →",
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 3. 2x2 Performance Metrics Grid
+                item {
+                    val dashboardData = (dashboardState as? com.example.localbusinesspromotionapp.ui.viewmodels.BusinessDashboardState.Success)?.data
+                    val salesRevenue = dashboardData?.monthlySales?.value ?: "₹0"
+                    val redemptions = dashboardData?.newLeads?.value ?: "0"
+                    val activeCampaignCount = if (dashboardData?.activeCampaign != null) "1 Active" else "0 Active"
+                    val storeImpressions = dashboardData?.storeVisits?.value ?: "0"
+
+                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            ConsoleKpiCard(
+                                modifier = Modifier.weight(1f),
+                                value = salesRevenue,
+                                valueColor = LiveEmerald,
+                                label = "TOTAL SALES REVENUE"
+                            )
+                            ConsoleKpiCard(
+                                modifier = Modifier.weight(1f),
+                                value = redemptions,
+                                valueColor = PrimaryOrange,
+                                label = "VOUCHER REDEMPTIONS"
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            ConsoleKpiCard(
+                                modifier = Modifier.weight(1f),
+                                value = activeCampaignCount,
+                                valueColor = PrimaryOrange,
+                                label = "ACTIVE FLASH DEALS"
+                            )
+                            ConsoleKpiCard(
+                                modifier = Modifier.weight(1f),
+                                value = storeImpressions,
+                                valueColor = Color(0xFF4B32A6),
+                                label = "STORE IMPRESSIONS"
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // 4. Prominent Primary Action Button (+ Create New Flash Deal →)
+                        Button(
+                            onClick = { navController.navigate(Screen.CreateCampaign.route) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange)
+                        ) {
+                            Text(
+                                "+ Create New Flash Deal →",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // 5. 2x2 Quick Actions Grid
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            ConsoleActionGridCard(
+                                modifier = Modifier.weight(1f),
+                                icon = Icons.Default.BarChart,
+                                title = "Analytics & Reach",
+                                subtext = "1,240 views this week",
+                                onClick = { navController.navigate(Screen.Analytics.route) }
+                            )
+                            ConsoleActionGridCard(
+                                modifier = Modifier.weight(1f),
+                                icon = Icons.Default.QrCodeScanner,
+                                title = "QR Voucher Scanner",
+                                subtext = "Validate customer deals",
+                                onClick = { navController.navigate(Screen.QRScanner.route) }
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        ConsoleActionGridCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Icons.Default.AttachMoney,
+                            title = "Payouts & Revenue",
+                            subtext = "₹35,490 earned",
+                            onClick = { navController.navigate(Screen.PayoutRevenue.route) }
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-fun StatCard(
-    modifier: Modifier = Modifier,
-    title: String,
+private fun ConsoleKpiCard(
+    modifier: Modifier,
     value: String,
-    percentage: String,
-    icon: ImageVector,
-    color: Color
+    valueColor: Color,
+    label: String
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(color.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                }
-                Text(percentage, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.Black)
-            Text(title, fontSize = 12.sp, color = Color.Black)
+        Column(
+            modifier = Modifier
+                .padding(vertical = 18.dp, horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                color = valueColor
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                color = TextMutedGray,
+                letterSpacing = 0.5.sp
+            )
         }
     }
 }
 
 @Composable
-fun QuickActionItem(
-    modifier: Modifier = Modifier,
-    title: String,
+private fun ConsoleActionGridCard(
+    modifier: Modifier,
     icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
+    title: String,
+    subtext: String,
     onClick: () -> Unit
 ) {
-    Column(
+    Card(
         modifier = modifier.clickable { onClick() },
-        horizontalAlignment = Alignment.CenterHorizontally
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        border = BorderStroke(1.dp, CardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(containerColor),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.padding(16.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = contentColor)
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Black)
-    }
-}
-
-@Composable
-fun DashboardSectionHeader(title: String) {
-    Text(
-        text = title,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Bold,
-        color = Color.Black,
-        modifier = Modifier.padding(vertical = 8.dp)
-    )
-}
-
-@Composable
-fun ActiveCampaignCard(title: String, status: String, reach: String, daysLeft: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryBlue)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF4CAF50))
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(status, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(reach, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                Text(daysLeft, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-fun ReviewCard(name: String, comment: String, rating: Int) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.LightGray.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(name.take(1), fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Row {
-                        repeat(rating) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(14.dp))
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(comment, fontSize = 13.sp, color = Color.Black)
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = PrimaryOrange,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = TextDarkGray
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = subtext,
+                fontSize = 11.sp,
+                color = TextMutedGray
+            )
         }
     }
 }

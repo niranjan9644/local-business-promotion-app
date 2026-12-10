@@ -1,33 +1,253 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  --primary: #F0632E;
+  --primary-hover: #D8521F;
+  --primary-soft: rgba(240, 99, 46, 0.15);
+  --gold-accent: #D4AF37;
+  --navy-start: #12122B;
+  --navy-end: #1A1A3D;
+  --bg-cream: #FBF7F0;
+  --card-white: #FFFFFF;
+  --card-border: #E5E7EB;
+  --text-dark: #111827;
+  --text-muted: #4B5563;
+  --live-emerald: #10B981;
+  --live-red: #EF4444;
+  --electric-ember: #FF6F00;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg-cream);
+  color: var(--text-dark);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+textarea,
+select {
+  color: var(--text-dark);
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 4px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@layer components {
+  /* ─── Navy gradient header ─── */
+  .navy-header {
+    background: linear-gradient(180deg, var(--navy-start) 0%, var(--navy-end) 100%);
+    color: #FFFFFF;
+  }
+
+  /* ─── App card (utility bg-* classes override this cleanly via @layer) ─── */
+  .app-card {
+    background: var(--card-white);
+    color: var(--text-dark);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  /* ─── Navy icon tile ─── */
+  .navy-icon-tile {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    background: var(--navy-start);
+    color: #FFFFFF;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .navy-icon-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--primary-soft);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+
+  /* ─── Pill badge ─── */
+  .pill-badge {
+    background: var(--primary-soft);
+    color: #C2410C;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
+    letter-spacing: 0.3px;
+  }
+
+  /* ─── Category pill ─── */
+  .cat-pill {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: #FFFFFF;
+    border: 1.5px solid var(--card-border);
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .cat-pill:hover,
+  .cat-pill.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    border-color: var(--primary);
+  }
+
+  /* ─── Primary button ─── */
+  .btn-primary {
+    background: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    text-decoration: none;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ─── Back bar ─── */
+  .top-back-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--navy-start);
+    color: #FFFFFF;
+  }
+
+  /* ─── Countdown chip ─── */
+  .countdown-chip {
+    background: rgba(239, 68, 68, 0.12);
+    color: #B91C1C;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .countdown-chip-light {
+    background: rgba(18, 18, 43, 0.85);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+/* ─── Leaflet & Cluster overrides ─── */
+.leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text-dark); }
+.lb-cluster-badge {
+  background: linear-gradient(135deg, #F0632E, #D8521F);
+  color: #FFFFFF;
+  border: 3px solid #FFFFFF;
+  border-radius: 9999px;
+  font-weight: 900;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(240, 99, 46, 0.45);
 }
+
+/* ─── Mobile bottom nav ─── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  background: #FFFFFF;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 50;
+  padding: 0 4px;
+}
+.bottom-nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 12px;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+.bottom-nav-tab.active { color: var(--primary); font-weight: 800; }
+.bottom-nav-tab .tab-icon { font-size: 20px; line-height: 1; }
+
+/* ─── Page wrapper with bottom-nav padding ─── */
+.page-with-bottom-nav { padding-bottom: 84px; }
+
+/* ─── Skeleton loading ─── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 8px;
+}
+
+/* ─── Star rating ─── */
+.star { font-size: 20px; cursor: pointer; transition: transform 0.1s; }
+.star:hover { transform: scale(1.2); }
+
+/* ─── Alert / flash messages ─── */
+.flash-success { background: rgba(16, 185, 129, 0.12); color: #065F46; border: 1px solid rgba(16,185,129,0.35); border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 600; }
+.flash-error { background: rgba(239, 68, 68, 0.1); color: #991B1B; border: 1px solid rgba(239,68,68,0.25); border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 600; }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+  .text-balance { text-wrap: balance; }
 }

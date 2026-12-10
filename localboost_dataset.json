@@ -1,0 +1,57 @@
+{
+  "categories": [
+    { "id": "cat_all", "label": "All", "icon": "📍" },
+    { "id": "cat_food", "label": "Food", "icon": "🍴" },
+    { "id": "cat_cafe", "label": "Cafe", "icon": "☕" },
+    { "id": "cat_shops", "label": "Shops", "icon": "🛍️" },
+    { "id": "cat_health", "label": "Health", "icon": "🏥" },
+    { "id": "cat_services", "label": "Services", "icon": "✂️" }
+  ],
+  "users": [
+    {
+      "id": "usr_0001",
+      "name": "Ajay Iyer",
+      "email": "ajay.iyer1@example.com",
+      "phone": "+91 91409 46048",
+      "role": "merchant",
+      "homeLocation": "Velachery, Chennai",
+      "joinedAt": "2026-03-30"
+    },
+    {
+      "id": "usr_0002",
+      "name": "Chitra Kumar",
+      "email": "chitra.kumar2@example.com",
+      "phone": "+91 91520 13905",
+      "role": "merchant",
+      "homeLocation": "T. Nagar, Chennai",
+      "joinedAt": "2026-04-02"
+    },
+    {
+      "id": "usr_0003",
+      "name": "Bhavya Shetty",
+      "email": "bhavya.shetty3@example.com",
+      "phone": "+91 99928 64987",
+      "role": "merchant",
+      "homeLocation": "Velachery, Chennai",
+      "joinedAt": "2025-12-05"
+    },
+    {
+      "id": "usr_0004",
+      "name": "Ramesh Kumar",
+      "email": "ramesh.kumar4@example.com",
+      "phone": "+91 96574 46421",
+      "role": "merchant",
+      "homeLocation": "Adyar, Chennai",
+      "joinedAt": "2026-04-03"
+    },
+    {
+      "id": "usr_0005",
+      "name": "Vishal Iyer",
+      "email": "vishal.iyer5@example.com",
+      "phone": "+91 96881 55082",
+      "role": "merchant",
+      "homeLocation": "Ambattur, Chennai",
+      "joinedAt": "2026-03-09"
+    }
+  ]
+}

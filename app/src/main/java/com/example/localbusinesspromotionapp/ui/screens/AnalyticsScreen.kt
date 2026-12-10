@@ -120,29 +120,86 @@ fun AnalyticsScreen(navController: NavController, viewModel: AnalyticsViewModel 
 
 @Composable
 fun AnalyticsGraphPlaceholder() {
-    val primary = MaterialTheme.colorScheme.primary
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val path = Path().apply {
-            moveTo(0f, size.height * 0.8f)
-            lineTo(size.width * 0.2f, size.height * 0.6f)
-            lineTo(size.width * 0.4f, size.height * 0.7f)
-            lineTo(size.width * 0.6f, size.height * 0.3f)
-            lineTo(size.width * 0.8f, size.height * 0.4f)
-            lineTo(size.width, size.height * 0.1f)
+    val primary = com.example.localbusinesspromotionapp.ui.theme.PrimaryOrange
+    val gradientColor = primary.copy(alpha = 0.2f)
+    Canvas(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        val width = size.width
+        val height = size.height
+
+        // Draw horizontal grid lines
+        val gridLinesCount = 4
+        for (i in 0..gridLinesCount) {
+            val y = height * (i.toFloat() / gridLinesCount)
+            drawLine(
+                color = Color.LightGray.copy(alpha = 0.3f),
+                start = Offset(0f, y),
+                end = Offset(width, y),
+                strokeWidth = 2f
+            )
+        }
+
+        // Define data points
+        val points = listOf(
+            Offset(0f, height * 0.85f),
+            Offset(width * 0.2f, height * 0.65f),
+            Offset(width * 0.4f, height * 0.72f),
+            Offset(width * 0.6f, height * 0.35f),
+            Offset(width * 0.8f, height * 0.48f),
+            Offset(width, height * 0.15f)
+        )
+
+        // Draw area path with gradient fill
+        val areaPath = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            for (i in 1 until points.size) {
+                lineTo(points[i].x, points[i].y)
+            }
+            lineTo(width, height)
+            lineTo(0f, height)
+            close()
         }
         drawPath(
-            path = path,
-            color = primary,
-            style = Stroke(width = 8f)
+            path = areaPath,
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                colors = listOf(gradientColor, Color.Transparent),
+                startY = height * 0.15f,
+                endY = height
+            )
         )
-        
-        // Dots
-        drawCircle(color = primary, radius = 12f, center = Offset(0f, size.height * 0.8f))
-        drawCircle(color = primary, radius = 12f, center = Offset(size.width * 0.2f, size.height * 0.6f))
-        drawCircle(color = primary, radius = 12f, center = Offset(size.width * 0.4f, size.height * 0.7f))
-        drawCircle(color = primary, radius = 12f, center = Offset(size.width * 0.6f, size.height * 0.3f))
-        drawCircle(color = primary, radius = 12f, center = Offset(size.width * 0.8f, size.height * 0.4f))
-        drawCircle(color = primary, radius = 12f, center = Offset(size.width, size.height * 0.1f))
+
+        // Draw line path
+        val linePath = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            for (i in 1 until points.size) {
+                lineTo(points[i].x, points[i].y)
+            }
+        }
+        drawPath(
+            path = linePath,
+            color = primary,
+            style = Stroke(width = 8f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        )
+
+        // Draw points with halo
+        points.forEach { pt ->
+            // Glowing outer circle
+            drawCircle(
+                color = primary.copy(alpha = 0.3f),
+                radius = 16f,
+                center = pt
+            )
+            // Core circle
+            drawCircle(
+                color = Color.White,
+                radius = 8f,
+                center = pt
+            )
+            drawCircle(
+                color = primary,
+                radius = 6f,
+                center = pt
+            )
+        }
     }
 }
 

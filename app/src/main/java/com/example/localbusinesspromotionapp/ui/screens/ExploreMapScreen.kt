@@ -1,306 +1,553 @@
 package com.example.localbusinesspromotionapp.ui.screens
 
-import androidx.compose.foundation.Canvas
+import android.graphics.PointF
+import android.view.ViewGroup
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
+import com.example.localbusinesspromotionapp.data.models.Business
+import com.example.localbusinesspromotionapp.data.models.Offer
 import com.example.localbusinesspromotionapp.navigation.Screen
 import com.example.localbusinesspromotionapp.ui.components.CustomerBottomNav
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostBg
-import com.example.localbusinesspromotionapp.ui.theme.LocalBoostOrange
+import com.example.localbusinesspromotionapp.ui.theme.*
+import com.example.localbusinesspromotionapp.ui.viewmodels.MapViewModel
+import com.example.localbusinesspromotionapp.ui.viewmodels.UserLocation
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
 
-data class MapListItemData(
-    val title: String, 
-    val category: String, 
-    val desc: String, 
-    val rating: Double, 
-    val icon: String, 
-    val badge: String?
-)
+// MapTiler OSM tile style URL (API key read from BuildConfig — never hardcoded)
+private const val MAPTILER_STYLE =
+    "https://api.maptiler.com/maps/streets/style.json?key=${com.example.localbusinesspromotionapp.BuildConfig.MAPTILER_API_KEY}"
+
+private const val BIZ_SOURCE_ID = "biz-source"
+private const val BIZ_LAYER_ID  = "biz-symbols"
+private const val MARKER_IMG_ID = "navy-pin"
+
+private const val USER_SOURCE_ID  = "user-source"
+private const val USER_LAYER_ID   = "user-symbols"
+private const val USER_DOT_IMG_ID = "user-dot-blue"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExploreMapScreen(navController: NavController) {
-    var selectedCategory by remember { mutableStateOf("All") }
+fun ExploreMapScreen(
+    navController: NavController,
+    focusBusinessId: String? = null,
+    viewModel: MapViewModel = viewModel()
+) {
+    val context          = LocalContext.current
+    val lifecycleOwner   = LocalLifecycleOwner.current
+    val businesses       by viewModel.filteredBusinesses.collectAsState()
+    val offerMap         by viewModel.activeOffersByBusinessId.collectAsState()
+    val selectedCat      by viewModel.selectedCategory.collectAsState()
+    val selectedBusiness by viewModel.selectedBusiness.collectAsState()
+    val userLoc          by viewModel.userLocation.collectAsState()
+    val focusBusiness    by viewModel.focusBusiness.collectAsState()
+
+    // Keep MapLibre references stable across recompositions
+    val mapViewRef    = remember { mutableStateOf<MapView?>(null) }
+    val mapRef        = remember { mutableStateOf<MapLibreMap?>(null) }
+    val styleReadyRef = remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fine = permissions[android.Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarse = permissions[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (fine || coarse) {
+            viewModel.startLocationUpdates()
+        }
+    }
+
+    // ── CRITICAL: initialize MapLibre synchronously (before AndroidView factory runs)
+    remember(context) { MapLibre.getInstance(context) }
+
+    // ── Location updates
+    LaunchedEffect(Unit) {
+        val fine = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) {
+            viewModel.startLocationUpdates()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    // ── Proper MapView lifecycle tied to the Compose host Activity lifecycle
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME  -> mapViewRef.value?.onResume()
+                Lifecycle.Event.ON_PAUSE   -> mapViewRef.value?.onPause()
+                Lifecycle.Event.ON_STOP    -> mapViewRef.value?.onStop()
+                Lifecycle.Event.ON_DESTROY -> {
+                    viewModel.stopLocationUpdates()
+                    mapViewRef.value?.onDestroy()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopLocationUpdates()
+        }
+    }
+
+    // Pan camera to focused business (from search wire-up)
+    LaunchedEffect(focusBusiness) {
+        val biz = focusBusiness ?: return@LaunchedEffect
+        val geo = biz.geoPoint  ?: return@LaunchedEffect
+        mapRef.value?.animateCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder()
+                    .target(LatLng(geo.latitude, geo.longitude))
+                    .zoom(16.0).build()
+            ), 900
+        )
+        viewModel.clearFocus()
+    }
+
+    // Wire focusBusinessId from navigation argument
+    LaunchedEffect(focusBusinessId, businesses) {
+        if (!focusBusinessId.isNullOrBlank()) {
+            businesses.firstOrNull { it.id == focusBusinessId }
+                ?.let { viewModel.focusOnBusiness(it) }
+        }
+    }
+
+    // Refresh markers whenever businesses / offers change and style is ready
+    LaunchedEffect(businesses, offerMap, styleReadyRef.value) {
+        if (!styleReadyRef.value) return@LaunchedEffect
+        val map = mapRef.value ?: return@LaunchedEffect
+        refreshGeoJsonSource(map, businesses, offerMap)
+    }
+
+    // Center on live GPS fix once without sliding animation
+    var hasCenteredOnUser by remember { mutableStateOf(false) }
+
+    LaunchedEffect(userLoc, styleReadyRef.value) {
+        val loc = userLoc ?: return@LaunchedEffect
+        val map = mapRef.value   ?: return@LaunchedEffect
+        if (!styleReadyRef.value) return@LaunchedEffect
+
+        // Update map-pinned user location dot
+        val style = map.style
+        val userSource = style?.getSourceAs<GeoJsonSource>(USER_SOURCE_ID)
+        userSource?.setGeoJson("""{"type":"Feature","geometry":{"type":"Point","coordinates":[${loc.lng},${loc.lat}]}}""")
+
+        if (!hasCenteredOnUser) {
+            hasCenteredOnUser = true
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(loc.lat, loc.lng), 14.5))
+        }
+    }
+
+    val categories = listOf("All", "Food", "Cafes", "Services", "Shops", "Health")
 
     Scaffold(
-        bottomBar = {
-            CustomerBottomNav(navController, currentRoute = Screen.ExploreMap.route)
-        }
+        bottomBar = { CustomerBottomNav(navController, currentRoute = Screen.ExploreMap.route) }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LocalBoostBg)
                 .padding(padding)
         ) {
-            Box(modifier = Modifier.weight(1.1f)) {
-                // Map Area with Grid
-                MapGridBackground()
-                
-                // Map Pins
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = (-100).dp, y = (-80).dp))
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = 100.dp, y = (-40).dp))
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = 20.dp, y = (-120).dp), isHighlighted = true)
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = 0.dp, y = 20.dp), isCurrent = true)
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = (-80).dp, y = 80.dp))
-                MapPinDot(Modifier.align(Alignment.Center).offset(x = 120.dp, y = 40.dp))
+            // ── Real MapLibre GL map ──────────────────────────────
+            AndroidView(
+                factory = { ctx ->
+                    // MapLibre.getInstance already called in remember block above
+                    MapView(ctx).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                        // Full MapView lifecycle: onCreate → onStart → onResume
+                        onCreate(null)
+                        onStart()
+                        onResume()  // ← Required for tile rendering to begin
+                        getMapAsync { map ->
+                            mapRef.value = map
+                            map.uiSettings.isAttributionEnabled = false
+                            map.uiSettings.isLogoEnabled        = false
 
-                // Floating Map Detail Card
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 80.dp)
-                        .width(260.dp)
-                        .shadow(8.dp, RoundedCornerShape(20.dp))
-                        .background(Color.White, RoundedCornerShape(20.dp))
-                        .clickable { navController.navigate(Screen.OfferDetails.route) }
-                        .padding(16.dp)
-                ) {
-                    Column {
-                        Text("Brew & Bloom Coffee", fontWeight = FontWeight.Black, fontSize = 15.sp)
-                        Text("500m • Open now", color = Color.Gray, fontSize = 11.sp)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("★ 4.9", color = Color(0xFFFFA000), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(color = Color(0xFFFFF3F0), shape = RoundedCornerShape(4.dp)) {
-                                Text("20% off", color = LocalBoostOrange, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+                            map.setStyle(MAPTILER_STYLE) { style ->
+                                // Register navy pin bitmap & blue user dot bitmap
+                                style.addImage(MARKER_IMG_ID, createNavyMarkerBitmap(ctx, 52))
+                                style.addImage(USER_DOT_IMG_ID, createUserDotBitmap(ctx, 28))
+
+                                // GeoJSON source for business markers
+                                style.addSource(GeoJsonSource(BIZ_SOURCE_ID))
+
+                                // GeoJSON source & layer for map-pinned user location dot
+                                style.addSource(GeoJsonSource(USER_SOURCE_ID))
+                                style.addLayer(
+                                    SymbolLayer(USER_LAYER_ID, USER_SOURCE_ID)
+                                        .withProperties(
+                                            PropertyFactory.iconImage(USER_DOT_IMG_ID),
+                                            PropertyFactory.iconAllowOverlap(true),
+                                            PropertyFactory.iconIgnorePlacement(true)
+                                        )
+                                )
+
+                                // Symbol layer rendering business markers from source
+                                style.addLayer(
+                                    SymbolLayer(BIZ_LAYER_ID, BIZ_SOURCE_ID)
+                                        .withProperties(
+                                            PropertyFactory.iconImage(MARKER_IMG_ID),
+                                            PropertyFactory.iconSize(0.85f),
+                                            PropertyFactory.iconAllowOverlap(false),
+                                            PropertyFactory.iconIgnorePlacement(false),
+                                            PropertyFactory.textField("{hasDeal_dot}"),
+                                            PropertyFactory.textSize(20f),
+                                            PropertyFactory.textColor("#F0632E"),
+                                            PropertyFactory.textOffset(arrayOf(0.65f, -0.95f)),
+                                            PropertyFactory.textAllowOverlap(true)
+                                        )
+                                )
+
+                                styleReadyRef.value = true
+                                // Populate initial markers
+                                refreshGeoJsonSource(map, businesses, offerMap)
+
+                                // Initial camera target: user location if available, otherwise default to Chennai
+                                val initLat = userLoc?.lat ?: 13.0827
+                                val initLng = userLoc?.lng ?: 80.2707
+                                map.cameraPosition = CameraPosition.Builder()
+                                    .target(LatLng(initLat, initLng))
+                                    .zoom(14.0).build()
+                            }
+
+                            // Handle marker taps via queryRenderedFeatures
+                            map.addOnMapClickListener { latLng ->
+                                val pixel = map.projection.toScreenLocation(latLng)
+                                val pt    = PointF(pixel.x, pixel.y)
+                                val hits  = map.queryRenderedFeatures(pt, BIZ_LAYER_ID)
+                                if (hits.isNotEmpty()) {
+                                    val props = hits[0].properties()
+                                    val bizId = props?.get("businessId")?.asString
+                                    val biz   = businesses.firstOrNull { it.id == bizId }
+                                    if (biz != null) {
+                                        viewModel.selectBusiness(biz)
+                                        return@addOnMapClickListener true
+                                    }
+                                }
+                                // Tap on empty area — dismiss bottom sheet
+                                viewModel.selectBusiness(null)
+                                false
                             }
                         }
+                        mapViewRef.value = this
                     }
-                }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
 
-                // Search Bar in Map
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier
-                        .weight(1f)
-                        .clickable { navController.navigate(Screen.SearchResults.route) }) {
-                        OutlinedTextField(
-                            value = "",
-                            onValueChange = {},
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = false,
-                            placeholder = { Text("Search this area", color = Color.Gray) },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledContainerColor = Color.White,
-                                disabledBorderColor = Color.LightGray.copy(alpha = 0.5f)
-                            ),
-                            singleLine = true
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Button(
-                        onClick = { navController.navigate(Screen.Categories.route) },
-                        colors = ButtonDefaults.buttonColors(containerColor = LocalBoostOrange),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp)
-                    ) {
-                        Text("Filter", fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                // Map controls
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FloatingActionButton(
-                        onClick = { },
-                        modifier = Modifier.size(44.dp),
-                        containerColor = Color.White,
-                        contentColor = Color.Black,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                    FloatingActionButton(
-                        onClick = { },
-                        modifier = Modifier.size(44.dp),
-                        containerColor = Color.White,
-                        contentColor = LocalBoostOrange,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.NearMe, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-
-            // Bottom List Section
-            Column(
+            // ── Category filter chips (floating over map) ─────────
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .background(Color.White)
-                    .padding(top = 20.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Category Pills
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(bottom = 20.dp)
-                ) {
-                    items(listOf("All", "Cafes", "Food", "Shops", "Beauty")) { cat ->
-                        CategoryPillSmall(
-                            label = cat, 
-                            isSelected = cat == selectedCategory,
-                            onClick = { selectedCategory = cat }
+                categories.forEach { cat ->
+                    val isSelected = selectedCat == cat
+                    Surface(
+                        color  = if (isSelected) NavyGradientStart else CardWhite.copy(alpha = 0.93f),
+                        shape  = RoundedCornerShape(20.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) NavyGradientStart else CardBorder
+                        ),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.clickable { viewModel.setCategory(cat) }
+                    ) {
+                        Text(
+                            text       = cat,
+                            color      = if (isSelected) Color.White else TextDarkGray,
+                            fontSize   = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier   = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }
                 }
+            }
 
-                val allItems = listOf(
-                    MapListItemData("Brew & Bloom Coffee", "Cafes", "500m • Open now", 4.9, "☕", "20% off"),
-                    MapListItemData("Chai & Co.", "Cafes", "0.6km • Open", 4.7, "🍵", "New"),
-                    MapListItemData("Fresh Mornings", "Food", "0.8km • Open", 4.5, "🛒", "BOGO active"),
-                    MapListItemData("The Salon", "Beauty", "1.2km • Open", 4.7, "💇‍♀️", "15% off"),
-                    MapListItemData("Petal Bakery", "Food", "1.3km • Open", 4.8, "🧁", null),
-                    MapListItemData("Urban Threads", "Shops", "2.1km • Open", 4.4, "👗", null)
+            // ── Recenter FAB ──────────────────────────────────────
+            FloatingActionButton(
+                onClick = {
+                    val loc = userLoc ?: return@FloatingActionButton
+                    mapRef.value?.animateCamera(
+                        CameraUpdateFactory.newCameraPosition(
+                            CameraPosition.Builder()
+                                .target(LatLng(loc.lat, loc.lng))
+                                .zoom(15.5).build()
+                        ), 700
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 72.dp),
+                containerColor = NavyGradientStart,
+                contentColor   = PrimaryOrange,
+                shape          = CircleShape,
+                elevation      = FloatingActionButtonDefaults.elevation(6.dp)
+            ) {
+                Icon(
+                    Icons.Default.MyLocation,
+                    contentDescription = "Recenter to my location",
+                    modifier = Modifier.size(22.dp)
                 )
-                
-                val filteredItems = if (selectedCategory == "All") allItems else allItems.filter { it.category == selectedCategory }
+            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("${filteredItems.size} spots nearby", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Sort: Distance", color = LocalBoostOrange, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
+            // ── OSM attribution (license requirement — do not remove) ─
+            Text(
+                text     = "© OpenStreetMap contributors",
+                color    = TextMutedGray,
+                fontSize = 9.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 60.dp)
+                    .background(CardWhite.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
+            )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                LazyColumn {
-                    items(filteredItems) { item ->
-                        MapListItem(item.title, "${item.category} • ${item.desc}", item.rating, item.icon, item.badge, navController)
-                    }
+            // ── Business bottom-sheet preview card ────────────────
+            AnimatedVisibility(
+                visible  = selectedBusiness != null,
+                enter    = slideInVertically(initialOffsetY = { it }),
+                exit     = slideOutVertically(targetOffsetY  = { it }),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                selectedBusiness?.let { biz ->
+                    MapBusinessPreviewCard(
+                        business     = biz,
+                        offer        = offerMap[biz.id],
+                        distance     = viewModel.distanceTo(biz),
+                        onDismiss    = { viewModel.selectBusiness(null) },
+                        onDirections = {
+                            val geo = biz.geoPoint ?: return@MapBusinessPreviewCard
+                            navController.navigate(
+                                Screen.Directions.createRoute(
+                                    lat     = geo.latitude,
+                                    lng     = geo.longitude,
+                                    name    = biz.name,
+                                    address = biz.address
+                                )
+                            )
+                        },
+                        onViewDetails = { navController.navigate(Screen.Deals.route) }
+                    )
                 }
             }
         }
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────
+// Bottom-sheet preview card
+// ─────────────────────────────────────────────────────────────────────
 @Composable
-fun MapGridBackground() {
-    Canvas(modifier = Modifier.fillMaxSize().background(Color(0xFFE8F5E9).copy(alpha = 0.6f))) {
-        val step = 40.dp.toPx()
-        for (x in 0..(size.width / step).toInt()) {
-            drawLine(Color.LightGray.copy(alpha = 0.2f), Offset(x * step, 0f), Offset(x * step, size.height), strokeWidth = 1f)
-        }
-        for (y in 0..(size.height / step).toInt()) {
-            drawLine(Color.LightGray.copy(alpha = 0.2f), Offset(0f, y * step), Offset(size.width, y * step), strokeWidth = 1f)
-        }
-    }
-}
-
-@Composable
-fun MapPinDot(modifier: Modifier, isCurrent: Boolean = false, isHighlighted: Boolean = false) {
-    Box(
-        modifier = modifier
-            .size(if (isCurrent) 20.dp else 12.dp)
-            .clip(CircleShape)
-            .background(if (isCurrent) LocalBoostOrange else if (isHighlighted) Color.White else Color.Black.copy(alpha = 0.4f))
-            .border(2.dp, if (isHighlighted) LocalBoostOrange else Color.White, CircleShape)
-    )
-}
-
-@Composable
-fun CategoryPillSmall(label: String, isSelected: Boolean, onClick: () -> Unit = {}) {
-    Surface(
-        color = if (isSelected) LocalBoostOrange else Color.White,
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier
-            .clickable { onClick() }
-            .border(1.dp, if (isSelected) Color.Transparent else Color.LightGray.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (isSelected) Color.White else Color.Black
-        )
-    }
-}
-
-@Composable
-fun MapListItem(title: String, desc: String, rating: Double, icon: String, badge: String?, navController: NavController) {
-    Row(
-        modifier = Modifier
+private fun MapBusinessPreviewCard(
+    business: Business,
+    offer: Offer?,
+    distance: Double?,
+    onDismiss: () -> Unit,
+    onDirections: () -> Unit,
+    onViewDetails: () -> Unit
+) {
+    Card(
+        modifier  = Modifier
             .fillMaxWidth()
-            .clickable { navController.navigate(Screen.OfferDetails.route) }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        shape     = RoundedCornerShape(20.dp),
+        colors    = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(12.dp)
     ) {
-        Box(
-            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF5F5F5)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(icon, fontSize = 24.sp)
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Black, fontSize = 15.sp)
-            Text(desc, color = Color.Gray, fontSize = 12.sp)
-            if (badge != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (badge.contains("off") || badge.contains("BOGO")) {
-                        Icon(Icons.Default.FlashOn, contentDescription = null, tint = LocalBoostOrange, modifier = Modifier.size(12.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(badge, color = LocalBoostOrange, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    } else {
-                        Text(badge, color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Column(modifier = Modifier.padding(18.dp)) {
+            // Header row
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(NavyGradientStart),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector        = categoryIcon(business.category),
+                        contentDescription = business.category,
+                        tint               = Color.White,
+                        modifier           = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        business.name,
+                        fontWeight = FontWeight.Bold,
+                        fontSize   = 16.sp,
+                        color      = TextDarkGray
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (business.ratingCount > 0) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint     = ChampagneGold,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                " ${String.format("%.1f", business.ratingAvg)} · ${business.ratingCount} reviews",
+                                color    = TextMutedGray,
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            Text(
+                                "No reviews yet",
+                                color    = TextMutedGray,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    if (distance != null) {
+                        Text(
+                            "${String.format("%.1f", distance)} km away",
+                            color    = TextMutedGray,
+                            fontSize = 11.sp
+                        )
                     }
                 }
+                TextButton(onClick = onDismiss) {
+                    Text("✕", color = TextMutedGray, fontSize = 16.sp)
+                }
             }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("★ $rating", color = Color(0xFFFFA000), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("${(rating * 100).toInt()}m", color = Color.Gray, fontSize = 11.sp)
+
+            // Active deal badge
+            if (offer != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color    = PrimaryOrange,
+                    shape    = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        offer.badgeText.ifBlank { "Active Deal" },
+                        color      = Color.White,
+                        fontSize   = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier   = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick  = onDirections,
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    colors   = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
+                    shape    = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        Icons.Default.DirectionsCar,
+                        contentDescription = null,
+                        tint     = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Get Directions", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick  = onViewDetails,
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    shape    = RoundedCornerShape(12.dp),
+                    border   = BorderStroke(1.dp, CardBorder)
+                ) {
+                    Text("View Details", color = TextDarkGray, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun ExploreMapScreenPreview() {
-    val navController = rememberNavController()
-    ExploreMapScreen(navController)
+// ─────────────────────────────────────────────────────────────────────
+// GeoJSON source refresh
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Rebuild the GeoJSON source from the current business + offer lists.
+ * Uses MapLibre's built-in GeoJsonSource — no annotation plugin required.
+ */
+private fun refreshGeoJsonSource(
+    map: MapLibreMap,
+    businesses: List<Business>,
+    offerMap: Map<String, Offer>
+) {
+    val style  = map.style ?: return
+    val source = style.getSourceAs<GeoJsonSource>(BIZ_SOURCE_ID) ?: return
+
+    // Build a GeoJSON FeatureCollection string from business records
+    val features = businesses
+        .map { biz ->
+            if (biz.geoPoint == null) {
+                biz.copy(geoPoint = com.example.localbusinesspromotionapp.data.BusinessesRepository.resolveGeoPoint(biz.id, biz.name, biz.address, null))
+            } else biz
+        }
+        .filter { it.geoPoint != null }
+        .joinToString(",") { biz ->
+            val geo      = biz.geoPoint!!
+            val hasDeal  = offerMap.containsKey(biz.id)
+            val dot      = if (hasDeal) "●" else ""
+            // Escape quotes in name/address for JSON safety
+            val safeName = biz.name.replace("\"", "\\\"")
+            """{"type":"Feature","geometry":{"type":"Point","coordinates":[${geo.longitude},${geo.latitude}]},"properties":{"businessId":"${biz.id}","name":"$safeName","hasDeal":$hasDeal,"hasDeal_dot":"$dot"}}"""
+        }
+
+    val geoJson = """{"type":"FeatureCollection","features":[$features]}"""
+    source.setGeoJson(geoJson)
 }

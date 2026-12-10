@@ -1,203 +1,287 @@
+// src/app/explore/page.tsx
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
-import { Business } from '@/types/database.types';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { queryNearbyBusinesses, GeoResult, CHENNAI_CENTER } from '@/lib/geo';
+import { CATEGORIES, matchesCategory, getBusinessEmoji } from '@/lib/categories';
+import Navbar from '@/components/Navbar';
+import BottomNav from '@/components/BottomNav';
 
-function ExploreContent() {
-  const searchParams = useSearchParams();
-  
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [loading, setLoading] = useState(true);
-  
-  // Search & Filter state
-  const [query, setQuery] = useState(searchParams.get('q') || '');
-  const [city, setCity] = useState(searchParams.get('city') || '');
-  const [category, setCategory] = useState(searchParams.get('category') || '');
-  const [minRating, setMinRating] = useState('0');
-
-  const fetchFilteredBusinesses = async () => {
-    setLoading(true);
-    try {
-      let q = supabase
-        .from('businesses')
-        .select('*')
-        .eq('is_active', true);
-      
-      if (query) {
-        q = q.ilike('name', `%${query}%`);
-      }
-      
-      if (city) {
-        q = q.eq('city', city);
-      }
-      
-      if (category) {
-        q = q.eq('category', category);
-      }
-
-      if (minRating && minRating !== '0') {
-        q = q.gte('rating', parseFloat(minRating));
-      }
-
-      const { data, error } = await q.order('rating', { ascending: false });
-      
-      if (error) {
-        console.error(error.message);
-      } else if (data) {
-        setBusinesses(data as Business[]);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchFilteredBusinesses();
-  }, [query, city, category, minRating]);
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      
-      <div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1A1A2E]">Explore Local Directory</h1>
-        <p className="text-slate-500 font-medium">Find and filter top businesses in your community.</p>
+const LeafletMap = dynamic(() => import('@/components/LeafletExploreMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex items-center justify-center h-full bg-[#EAF0ED]">
+      <div className="text-center">
+        <div className="text-4xl mb-2 animate-bounce">🗺️</div>
+        <p className="text-sm font-bold text-[#111827]">Loading Explore Map…</p>
       </div>
-
-      {/* Filter Control Bar */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col md:flex-row gap-4">
-        
-        {/* Search */}
-        <div className="flex-1 flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-xl bg-slate-50">
-          <span className="text-slate-400">🔍</span>
-          <input
-            type="text"
-            placeholder="Search business names..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent focus:outline-none font-semibold text-slate-700 text-sm"
-          />
-        </div>
-
-        {/* City Filter */}
-        <div className="w-full md:w-48">
-          <select
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold text-slate-700 text-sm focus:outline-none focus:ring-1 focus:ring-[#FF6B35]"
-          >
-            <option value="">All Cities</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Mumbai">Mumbai</option>
-            <option value="Bangalore">Bangalore</option>
-            <option value="Pune">Pune</option>
-          </select>
-        </div>
-
-        {/* Category Filter */}
-        <div className="w-full md:w-48">
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold text-slate-700 text-sm focus:outline-none focus:ring-1 focus:ring-[#FF6B35]"
-          >
-            <option value="">All Categories</option>
-            <option value="Food">Food & Drink</option>
-            <option value="Salon">Salon & Beauty</option>
-            <option value="Retail">Retail Shops</option>
-            <option value="Services">Services</option>
-          </select>
-        </div>
-
-        {/* Rating Filter */}
-        <div className="w-full md:w-48">
-          <select
-            value={minRating}
-            onChange={(e) => setMinRating(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold text-slate-700 text-sm focus:outline-none focus:ring-1 focus:ring-[#FF6B35]"
-          >
-            <option value="0">All Ratings</option>
-            <option value="4.5">★ 4.5 & Above</option>
-            <option value="4.0">★ 4.0 & Above</option>
-            <option value="3.0">★ 3.0 & Above</option>
-          </select>
-        </div>
-
-      </div>
-
-      {/* Businesses Grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="bg-white border border-slate-100 p-6 rounded-2xl h-64 animate-pulse space-y-4">
-              <div className="w-12 h-12 bg-slate-200 rounded-xl" />
-              <div className="h-6 bg-slate-200 rounded-md w-3/4" />
-              <div className="h-4 bg-slate-200 rounded-md w-1/2" />
-            </div>
-          ))}
-        </div>
-      ) : businesses.length === 0 ? (
-        <div className="bg-white border border-slate-100 p-16 rounded-2xl text-center text-slate-500 font-semibold shadow-sm">
-          No businesses found matching your criteria. Try adjusting your query or filters.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {businesses.map((biz) => (
-            <Link key={biz.id} href={`/business/${biz.id}`} className="group bg-white rounded-2xl border border-slate-100 hover:border-slate-200 p-6 flex flex-col justify-between hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
-              <div className="space-y-4">
-                
-                {/* Logo and verified */}
-                <div className="flex justify-between items-start">
-                  <div className="w-12 h-12 bg-slate-50 rounded-xl shadow-inner border border-slate-100 flex items-center justify-center font-bold text-slate-500 text-lg overflow-hidden">
-                    {biz.logo_url ? (
-                      <img src={biz.logo_url} alt={biz.name} className="w-full h-full object-cover" />
-                    ) : (
-                      biz.name.substring(0, 2).toUpperCase()
-                    )}
-                  </div>
-                  
-                  {biz.is_verified && (
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-md text-[10px] font-bold uppercase tracking-wider">
-                      ✓ Verified
-                    </span>
-                  )}
-                </div>
-
-                {/* Body */}
-                <div>
-                  <h3 className="font-extrabold text-xl text-slate-800 group-hover:text-[#FF6B35] transition-colors">{biz.name}</h3>
-                  <div className="flex items-center gap-1.5 mt-1.5">
-                    <span className="text-amber-500 text-sm">★</span>
-                    <span className="font-bold text-sm text-slate-700">{biz.rating}</span>
-                    <span className="text-slate-400 text-xs font-semibold">({biz.total_reviews} reviews)</span>
-                  </div>
-                  <p className="text-sm text-slate-500 line-clamp-2 mt-2">{biz.description}</p>
-                </div>
-
-              </div>
-
-              {/* Bottom details */}
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 mt-6 pt-4 border-t border-slate-100">
-                <span>📍 {biz.city || 'Local'}</span>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">{biz.category}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-
     </div>
-  );
-}
+  ),
+});
 
 export default function ExplorePage() {
+  const router = useRouter();
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>({
+    lat: CHENNAI_CENTER.lat,
+    lng: CHENNAI_CENTER.lng,
+  });
+  const [radiusKm, setRadiusKm] = useState<number>(60);
+  const [businesses, setBusinesses] = useState<GeoResult[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBizId, setSelectedBizId] = useState<string | null>(null);
+  const [visibleListCount, setVisibleListCount] = useState(40);
+  const [loading, setLoading] = useState(true);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
+
+  const loadForCoords = useCallback((lat: number, lng: number, radius: number) => {
+    setUserCoords({ lat, lng });
+    setLoading(true);
+    setQuotaError(null);
+    queryNearbyBusinesses(lat, lng, radius, 100)
+      .then((results) => {
+        setBusinesses(results);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error('[Explore Map Error]:', err);
+        setBusinesses([]);
+        if (err?.name === 'FirestoreQuotaError') {
+          setQuotaError(
+            'Firestore daily Spark read quota (50k/day) is currently exhausted. Resets midnight PT or on Blaze plan.'
+          );
+        } else {
+          setQuotaError('Could not load nearby businesses from Firestore.');
+        }
+        setLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    const syncAndLoad = () => {
+      const saved = localStorage.getItem('lb_location');
+      if (saved) {
+        try {
+          const p = JSON.parse(saved);
+          if (typeof p.lat === 'number' && typeof p.lng === 'number') {
+            loadForCoords(p.lat, p.lng, radiusKm);
+            return true;
+          }
+        } catch (_) {}
+      }
+      return false;
+    };
+
+    if (!syncAndLoad()) {
+      loadForCoords(CHENNAI_CENTER.lat, CHENNAI_CENTER.lng, radiusKm);
+    }
+
+    window.addEventListener('lb-location-changed', syncAndLoad);
+    return () => window.removeEventListener('lb-location-changed', syncAndLoad);
+  }, [loadForCoords, radiusKm]);
+
+  const filteredBusinesses = businesses.filter((biz) => {
+    const matchesCat = matchesCategory(biz.data.category, biz.data.name, selectedCategory);
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !q ||
+      (biz.data.name || '').toLowerCase().includes(q) ||
+      (biz.data.address || '').toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
+  });
+
+  const handleSelectBiz = useCallback(
+    (bizId: string) => router.push(`/business/${bizId}`),
+    [router]
+  );
+  const handleDirections = useCallback(
+    (bizId: string) => router.push(`/directions/${bizId}`),
+    [router]
+  );
+
   return (
-    <Suspense fallback={<div className="text-center py-20 font-bold text-slate-500">Loading Explore...</div>}>
-      <ExploreContent />
-    </Suspense>
+    <div className="min-h-screen bg-[#FBF7F0] flex flex-col page-with-bottom-nav md:pb-0">
+      <Navbar />
+
+      <div className="flex-1 flex flex-col lg:flex-row lg:h-[calc(100vh-64px)] overflow-hidden">
+        <aside className="w-full lg:w-[420px] flex flex-col bg-white border-r border-[#E5E7EB] z-10 lg:h-full">
+          <div className="p-4 border-b border-[#F3F4F6] space-y-3 bg-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="font-black text-lg text-[#111827]">Interactive Explore Map</h1>
+                <p className="text-xs text-[#6B7280]">
+                  {filteredBusinesses.length.toLocaleString()} businesses within {radiusKm} km
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  localStorage.setItem('lb_location', JSON.stringify(CHENNAI_CENTER));
+                  setRadiusKm(60);
+                  loadForCoords(CHENNAI_CENTER.lat, CHENNAI_CENTER.lng, 60);
+                }}
+                className="text-xs font-bold text-[#F0632E] hover:underline"
+              >
+                All Chennai
+              </button>
+            </div>
+
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Filter businesses by name or street…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#F0632E]"
+              />
+              <span className="absolute left-3 top-2.5 text-xs text-[#9CA3AF]">🔍</span>
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {[15, 30, 60].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRadiusKm(r)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                    radiusKm === r
+                      ? 'bg-[#F0632E] text-white'
+                      : 'bg-[#F3F4F6] text-[#4B5563]'
+                  }`}
+                >
+                  {r >= 60 ? 'All (50+ km)' : `${r} km`}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCategory(c.slug)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
+                    selectedCategory === c.slug
+                      ? 'bg-[#12122B] text-white'
+                      : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#E5E7EB]'
+                  }`}
+                >
+                  {c.icon} {c.shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 hidden lg:block">
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2, 3, 4].map((n) => (
+                  <div key={n} className="app-card space-y-2">
+                    <div className="skeleton h-4 w-2/3" />
+                    <div className="skeleton h-3 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : quotaError ? (
+              <div className="p-4 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold space-y-1">
+                <p className="font-black">⏳ Firestore Quota Reached</p>
+                <p>{quotaError}</p>
+              </div>
+            ) : filteredBusinesses.length === 0 ? (
+              <div className="text-center py-12 text-[#6B7280]">
+                <span className="text-3xl block mb-2">📍</span>
+                <p className="text-xs font-bold">No nearby businesses match this filter.</p>
+              </div>
+            ) : (
+              <>
+                {filteredBusinesses.slice(0, visibleListCount).map((biz) => {
+                  const rating = Number(biz.data.rating ?? biz.data.ratingAvg ?? 0);
+                  return (
+                    <div
+                      key={biz.id}
+                      onClick={() => setSelectedBizId(biz.id)}
+                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                        selectedBizId === biz.id
+                          ? 'border-[#F0632E] bg-[#FFF8F5] shadow-md'
+                          : 'border-[#E5E7EB] hover:border-gray-300 bg-white shadow-sm'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="navy-icon-tile text-xl flex-shrink-0">
+                          {getBusinessEmoji(biz.data)}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="pill-badge !text-[9px]">
+                              {biz.data.category || 'Store'}
+                            </span>
+                            {rating > 0 && (
+                              <span className="text-xs font-black text-[#D4AF37]">
+                                ★ {rating.toFixed(1)}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-black text-sm text-[#111827] mt-1 truncate">
+                            {biz.data.name}
+                          </h3>
+                          <p className="text-xs text-[#6B7280] truncate mt-0.5">
+                            {biz.data.address || biz.data.locality || 'Chennai, Tamil Nadu'}
+                          </p>
+                          <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#F3F4F6]">
+                            <span className="text-[11px] font-bold text-[#F0632E]">
+                              📍{' '}
+                              {biz.distanceKm < 1
+                                ? `${Math.round(biz.distanceKm * 1000)} m`
+                                : `${biz.distanceKm.toFixed(2)} km`}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push(`/directions/${biz.id}`);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#12122B] text-white text-[10px] font-bold"
+                              >
+                                Directions 🗺️
+                              </button>
+                              <Link
+                                href={`/business/${biz.id}`}
+                                className="px-2.5 py-1 rounded-lg bg-[#F0632E] text-white text-[10px] font-bold"
+                              >
+                                Store →
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {visibleListCount < filteredBusinesses.length && (
+                  <button
+                    onClick={() => setVisibleListCount((c) => c + 60)}
+                    className="w-full py-2.5 rounded-xl bg-[#F3F4F6] text-xs font-black text-[#12122B]"
+                  >
+                    Load More ({(filteredBusinesses.length - visibleListCount).toLocaleString()} left)
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </aside>
+
+        <main className="flex-1 relative h-[480px] lg:h-full">
+          <LeafletMap
+            center={userCoords}
+            businesses={filteredBusinesses}
+            selectedBizId={selectedBizId}
+            onBusinessSelect={handleSelectBiz}
+            onDirections={handleDirections}
+          />
+        </main>
+      </div>
+
+      <BottomNav />
+    </div>
   );
 }
