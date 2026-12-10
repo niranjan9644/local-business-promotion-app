@@ -66,7 +66,18 @@ def android_env_meta(driver, cfg: AppiumConfig):
             junit_ok = total_tests > 0 and bad_tests == 0
     except Exception:
         junit_ok = False
-    return {"android_version": ver, "junit_ok": junit_ok}
+    return {
+        "android_version": ver,
+        "junit_ok": junit_ok,
+        "dumpsys_pkg": subprocess.run(
+            ["adb", "shell", "dumpsys", "package", cfg.app_package],
+            capture_output=True, text=True, timeout=10,
+        ).stdout,
+        "pm_pkg": subprocess.run(
+            ["adb", "shell", "pm", "list", "packages", cfg.app_package],
+            capture_output=True, text=True, timeout=10,
+        ).stdout,
+    }
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -166,20 +177,12 @@ def _run_mobile_spec(driver, cfg: AppiumConfig, spec: MobileTestSpec, android_en
         return f"UI hierarchy responded in {elapsed:.1f}ms"
 
     if spec.kind == "adb_perm":
-        res = subprocess.run(
-            ["adb", "shell", "dumpsys", "package", cfg.app_package],
-            capture_output=True, text=True, timeout=8
-        )
         perm = spec.params.get("permission", "android.permission.INTERNET")
-        assert perm in res.stdout, f"Permission {perm} missing from package manifest dump"
+        assert perm in android_env_meta["dumpsys_pkg"], f"Permission {perm} missing from package manifest dump"
         return f"Verified declared permission {perm}"
 
     if spec.kind == "adb_package":
-        res = subprocess.run(
-            ["adb", "shell", "pm", "list", "packages", cfg.app_package],
-            capture_output=True, text=True, timeout=8
-        )
-        assert cfg.app_package in res.stdout, "Target APK not installed in package manager"
+        assert cfg.app_package in android_env_meta["pm_pkg"], "Target APK not installed in package manager"
         return f"Package verified installed: {cfg.app_package}"
 
     if spec.kind == "junit_unit":
@@ -192,11 +195,7 @@ def _run_mobile_spec(driver, cfg: AppiumConfig, spec: MobileTestSpec, android_en
         return "App remained stable under network/recovery probe"
 
     if spec.kind == "ui_notification":
-        res = subprocess.run(
-            ["adb", "shell", "dumpsys", "package", cfg.app_package],
-            capture_output=True, text=True, timeout=8
-        )
-        assert "POST_NOTIFICATIONS" in res.stdout
+        assert "POST_NOTIFICATIONS" in android_env_meta["dumpsys_pkg"]
         return "Verified POST_NOTIFICATIONS manifest declaration & shade readiness"
 
     raise AssertionError(f"Unknown mobile test kind: {spec.kind}")

@@ -46,10 +46,10 @@ class OnboardingAndAuthPage(BaseMobilePage):
         filled = 0
         for field, val in zip(fields, values):
             try:
-                field.click()
-                field.clear()
                 if val:
                     field.send_keys(val)
+                else:
+                    field.clear()
                 filled += 1
             except Exception:
                 pass

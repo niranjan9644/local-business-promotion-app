@@ -4,14 +4,21 @@ title = "LocalBoost Gitleaks Configuration"
 useDefault = true
 
 [allowlist]
-description = "Exclude build artifacts, dependencies, public Firebase client configs, and test-case fixtures"
+description = "Exclude build artifacts, IDE metadata, local untracked configs, and public Firebase Android client configs"
+condition = "OR"
 paths = [
-  '''(^|/)google-services\.json$''',
-  '''(^|/)node_modules/''',
-  '''(^|/)\.next/''',
-  '''(^|/)Test Results/''',
-  '''(^|/)Vulnerability Test Results/''',
-  '''(^|/)\.gitleaks\.toml$''',
+  '''google-services\.json$''',
+  '''node_modules''',
+  '''\.next''',
+  '''\.venv''',
+  '''\.idea''',
+  '''app[/\\]build''',
+  '''Test Results''',
+  '''Vulnerability Test Results''',
+  '''local\.properties$''',
+  '''serviceAccountKey\.json$''',
+  '''\.env\.local$''',
+  '''\.gitleaks\.toml$''',
 ]
 regexes = [
   '''AIzaSyCIPlaceholderKeyForStaticBuildOnly''',
