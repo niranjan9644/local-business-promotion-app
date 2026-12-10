@@ -20,8 +20,6 @@ def create_android_driver(cfg: AppiumConfig) -> webdriver.Remote:
     opts.set_capability("appium:appWaitActivity", "*")
     opts.set_capability("appium:uiautomator2ServerInstallTimeout", 60000)
     opts.set_capability("appium:adbExecTimeout", 45000)
-    opts.set_capability("appium:unicodeKeyboard", True)
-    opts.set_capability("appium:resetKeyboard", True)
     opts.set_capability("appium:disableWindowAnimation", True)
     if cfg.apk_path:
         from pathlib import Path
