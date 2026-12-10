@@ -223,6 +223,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Run Gitleaks Secret Scan (Source Tree)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o gitleaks.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks detect --source . --no-git --config .gitleaks.toml --verbose
+          rm -f gitleaks gitleaks.tar.gz
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -259,12 +266,6 @@ jobs:
             ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:3000 \
             -J zap_report.json -r zap_report.html -l PASS || echo "ZAP completed with informational warnings (evaluated in gate)"
           python tests/dast/run_dast_suite.py
-
-      - name: Run Gitleaks Secret Scan (Current Tree)
-        run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o gitleaks.tar.gz
-          tar -xzf gitleaks.tar.gz gitleaks
-          ./gitleaks detect --source . --no-git --config .gitleaks.toml --verbose
 
       - name: Run Trivy Filesystem Vulnerability Scan
         uses: aquasecurity/trivy-action@v0.36.0

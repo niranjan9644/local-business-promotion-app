@@ -3,14 +3,16 @@ title = "LocalBoost Gitleaks Configuration"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Firebase Android client google-services.json contains public client project identifiers, not private credentials"
+[allowlist]
+description = "Exclude build artifacts, dependencies, public Firebase client configs, and test-case fixtures"
 paths = [
   '''(^|/)google-services\.json$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+  '''(^|/)Test Results/''',
+  '''(^|/)Vulnerability Test Results/''',
+  '''(^|/)\.gitleaks\.toml$''',
 ]
-
-[[allowlists]]
-description = "CI static build placeholder key when NEXT_PUBLIC_FIREBASE_API_KEY secret is unset"
 regexes = [
   '''AIzaSyCIPlaceholderKeyForStaticBuildOnly''',
 ]
