@@ -43,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: localboost-next/package-lock.json
 
@@ -60,7 +60,7 @@ jobs:
       - name: Install Web Dependencies & Build Next.js
         working-directory: localboost-next
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
 
       - name: Start Web App & Verify Readiness
@@ -111,7 +111,7 @@ jobs:
       - name: Setup Node.js & Appium
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -184,7 +184,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: localboost-next/package-lock.json
 
@@ -198,7 +198,7 @@ jobs:
       - name: Install Python & Web Dependencies & Build
         run: |
           python -m pip install --upgrade pip && pip install -r tests/requirements.txt
-          cd localboost-next && npm ci && npm run build
+          cd localboost-next && npm install --no-audit --no-fund && npm run build
 
       - name: Start Web App & Execute Locust Load Suite
         env:
@@ -238,7 +238,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: localboost-next/package-lock.json
 
@@ -252,7 +252,7 @@ jobs:
       - name: Install Python & Web Dependencies & Build
         run: |
           python -m pip install --upgrade pip && pip install -r tests/requirements.txt
-          cd localboost-next && npm ci && npm run build
+          cd localboost-next && npm install --no-audit --no-fund && npm run build
 
       - name: Start Web App & Run OWASP ZAP Baseline (Non-Destructive)
         env:
@@ -359,13 +359,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: localboost-next/package-lock.json
 
       - name: Install Web Dependencies
         working-directory: localboost-next
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Download Bundled Reports
         uses: actions/download-artifact@v4
