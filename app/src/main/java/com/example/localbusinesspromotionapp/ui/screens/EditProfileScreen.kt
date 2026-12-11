@@ -44,6 +44,9 @@ import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileState
 import com.example.localbusinesspromotionapp.ui.viewmodels.ProfileViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.SetOptions
+import com.example.localbusinesspromotionapp.utils.LiveLocationTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -121,6 +124,63 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
     var showDeleteDialog  by remember { mutableStateOf(false) }
     var isDeletingAccount by remember { mutableStateOf(false) }
 
+    // Business Store Location (GPS)
+    val userRole = remember { UserSessionManager.getUserRole(context) }
+    val isBusinessOwner = userRole == "business" || userRole == "business_owner"
+    var storeAddress   by remember { mutableStateOf("") }
+    var storeLat       by remember { mutableStateOf(0.0) }
+    var storeLng       by remember { mutableStateOf(0.0) }
+    var isDetectingGps by remember { mutableStateOf(false) }
+    var gpsStatus      by remember { mutableStateOf("") }
+
+    fun fetchStoreGps() {
+        isDetectingGps = true
+        gpsStatus = "Detecting GPS…"
+        LiveLocationTracker.requestFreshLocation(context) { res ->
+            isDetectingGps = false
+            if (res.latitude != 0.0 || res.longitude != 0.0) {
+                storeLat = res.latitude
+                storeLng = res.longitude
+                if (res.addressName.isNotBlank() && res.addressName != "Locating...") {
+                    storeAddress = res.addressName
+                    if (city.isBlank()) city = res.addressName
+                }
+                gpsStatus = "GPS updated ✓"
+            } else {
+                gpsStatus = "Could not detect GPS. Check location settings."
+            }
+        }
+    }
+
+    val gpsPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[android.Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            fetchStoreGps()
+        } else {
+            gpsStatus = "Location permission denied."
+            Toast.makeText(context, "Allow location permission to detect store GPS.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(isBusinessOwner) {
+        if (isBusinessOwner) {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                try {
+                    val snap = FirebaseFirestore.getInstance().collection("businesses").document(uid).get().await()
+                    if (snap.exists()) {
+                        storeAddress = snap.getString("address") ?: ""
+                        storeLat = snap.getDouble("lat") ?: 0.0
+                        storeLng = snap.getDouble("lng") ?: 0.0
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
     // Load existing profile fields on state update
     LaunchedEffect(profileState) {
         if (profileState is ProfileState.Success) {
@@ -156,6 +216,23 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                     stats     = cur.stats
                 )
             )
+            if (isBusinessOwner && (storeAddress.isNotBlank() || storeLat != 0.0 || storeLng != 0.0)) {
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
+                if (uid != null) {
+                    val bizUpdates = hashMapOf<String, Any>(
+                        "address" to storeAddress.trim(),
+                        "lat" to storeLat,
+                        "lng" to storeLng
+                    )
+                    if (storeLat != 0.0 || storeLng != 0.0) {
+                        bizUpdates["geoPoint"] = GeoPoint(storeLat, storeLng)
+                    }
+                    FirebaseFirestore.getInstance()
+                        .collection("businesses")
+                        .document(uid)
+                        .set(bizUpdates, SetOptions.merge())
+                }
+            }
         }
     }
 
@@ -406,6 +483,97 @@ fun EditProfileScreen(navController: NavController, viewModel: ProfileViewModel 
                 EditProfileField("USERNAME", username, leadingIcon = Icons.Default.PersonOutline) { username = it }
                 EditProfileField("PHONE", phone) { phone = it }
                 EditProfileField("CITY", city)   { city  = it }
+
+                if (isBusinessOwner) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EditProfileSection("STORE LOCATION (GPS)")
+                        TextButton(
+                            onClick = {
+                                if (LiveLocationTracker.hasLocationPermission(context)) {
+                                    fetchStoreGps()
+                                } else {
+                                    gpsPermissionLauncher.launch(
+                                        arrayOf(
+                                            android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                            android.Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                }
+                            },
+                            enabled = !isDetectingGps
+                        ) {
+                            Text(
+                                if (isDetectingGps) "Detecting…" else "🎯 Use Current GPS",
+                                color = LocalBoostOrange,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    EditProfileField("STORE ADDRESS", storeAddress) { storeAddress = it }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                if (storeAddress.isBlank()) {
+                                    gpsStatus = "Enter an address first."
+                                } else {
+                                    isDetectingGps = true
+                                    gpsStatus = "Finding address…"
+                                    scope.launch(Dispatchers.IO) {
+                                        try {
+                                            @Suppress("DEPRECATION")
+                                            val list = android.location.Geocoder(context, java.util.Locale.getDefault())
+                                                .getFromLocationName(storeAddress, 1)
+                                            withContext(Dispatchers.Main) {
+                                                isDetectingGps = false
+                                                val first = list?.firstOrNull()
+                                                if (first != null) {
+                                                    storeLat = first.latitude
+                                                    storeLng = first.longitude
+                                                    gpsStatus = "Address pinned ✓"
+                                                } else {
+                                                    gpsStatus = "Address not found. Try GPS."
+                                                }
+                                            }
+                                        } catch (_: Exception) {
+                                            withContext(Dispatchers.Main) {
+                                                isDetectingGps = false
+                                                gpsStatus = "Could not look up address."
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !isDetectingGps
+                        ) {
+                            Text("🔍 Find Address", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (storeLat != 0.0 || storeLng != 0.0 || gpsStatus.isNotEmpty()) {
+                        Text(
+                            text = buildString {
+                                if (storeLat != 0.0 || storeLng != 0.0) {
+                                    append("Coordinates: ${"%.5f".format(storeLat)}, ${"%.5f".format(storeLng)}")
+                                }
+                                if (gpsStatus.isNotEmpty()) {
+                                    if (isNotEmpty()) append(" · ")
+                                    append(gpsStatus)
+                                }
+                            },
+                            fontSize = 11.sp,
+                            color = if (gpsStatus.contains("✓")) Color(0xFF10B981) else Color.Gray
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
                 EditProfileSection("GENDER")

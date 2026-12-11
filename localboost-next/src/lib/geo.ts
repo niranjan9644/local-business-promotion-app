@@ -321,49 +321,57 @@ export async function getRoute(
   destLng: number,
   mode: 'walking' | 'driving' = 'walking'
 ): Promise<RouteResult> {
-  const osrmProfile = mode === 'walking' ? 'foot' : 'driving';
-  const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${originLng},${originLat};${destLng},${destLat}?steps=true&geometries=geojson&overview=full&annotations=false`;
+  const profilesToTry = mode === 'walking' ? ['foot', 'driving'] : ['driving'];
+  for (const osrmProfile of profilesToTry) {
+    const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${originLng},${originLat};${destLng},${destLat}?steps=true&geometries=geojson&overview=full&annotations=false`;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const json = await res.json();
-      if (json.code === 'Ok' && Array.isArray(json.routes) && json.routes.length > 0) {
-        const route = json.routes[0];
-        const steps: RouteStep[] = [];
-        const leg = route.legs?.[0];
-        if (leg && Array.isArray(leg.steps)) {
-          for (const step of leg.steps) {
-            const maneuver = step.maneuver || {};
-            const loc = maneuver.location;
-            steps.push({
-              instruction: buildManeuverInstruction(
-                maneuver.type || '',
-                maneuver.modifier || '',
-                step.name || ''
-              ),
-              distanceM: Number(step.distance || 0),
-              durationS: Number(step.duration || 0),
-              lng: Array.isArray(loc) ? loc[0] : undefined,
-              lat: Array.isArray(loc) ? loc[1] : undefined,
-            });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.code === 'Ok' && Array.isArray(json.routes) && json.routes.length > 0) {
+          const route = json.routes[0];
+          const steps: RouteStep[] = [];
+          const leg = route.legs?.[0];
+          if (leg && Array.isArray(leg.steps)) {
+            for (const step of leg.steps) {
+              const maneuver = step.maneuver || {};
+              const loc = maneuver.location;
+              steps.push({
+                instruction: buildManeuverInstruction(
+                  maneuver.type || '',
+                  maneuver.modifier || '',
+                  step.name || ''
+                ),
+                distanceM: Number(step.distance || 0),
+                durationS:
+                  mode === 'walking' && osrmProfile === 'driving'
+                    ? Number(step.distance || 0) / 1.25
+                    : Number(step.duration || 0),
+                lng: Array.isArray(loc) ? loc[0] : undefined,
+                lat: Array.isArray(loc) ? loc[1] : undefined,
+              });
+            }
           }
+          const distM = Number(route.distance || 0);
+          return {
+            distanceM: distM,
+            durationS:
+              mode === 'walking' && osrmProfile === 'driving'
+                ? distM / 1.25
+                : Number(route.duration || 0),
+            geojson: route.geometry,
+            steps,
+            isFallback: false,
+          };
         }
-        return {
-          distanceM: Number(route.distance || 0),
-          durationS: Number(route.duration || 0),
-          geojson: route.geometry,
-          steps,
-          isFallback: false,
-        };
       }
+    } catch (err) {
+      console.warn(`[OSRM:${osrmProfile}] Routing request failed:`, err);
     }
-  } catch (err) {
-    console.warn('[OSRM] Routing request failed, using Haversine fallback:', err);
   }
 
   const distKm = distanceBetween([originLat, originLng], [destLat, destLng]);

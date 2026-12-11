@@ -16,7 +16,9 @@ interface CachedDoc {
 }
 
 const memoryCache = new Map<string, { ts: number; docs: CachedDoc[] }>();
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours to preserve Firestore Spark 50k/day read quota
+let merchantCache: { ts: number; docs: CachedDoc[] } | null = null;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours for heavy OSM geo snapshot
+const MERCHANT_CACHE_TTL_MS = 15 * 1000; // 15 seconds so newly created/updated merchant stores appear immediately for customers
 const DISK_CACHE_DIR = path.join(os.tmpdir(), 'localboost-cache');
 
 function readDiskCache(key: string): { ts: number; docs: CachedDoc[] } | null {
@@ -99,48 +101,62 @@ export async function GET(req: NextRequest) {
   const east = Math.round((regionLng + lngDelta) * 10) / 10;
   const cacheKey = `biz_region_${south}_${west}_${north}_${east}`;
 
-  let rawDocs: CachedDoc[] | null = null;
-  const mem = memoryCache.get(cacheKey);
-  if (mem && Date.now() - mem.ts < CACHE_TTL_MS) {
-    rawDocs = mem.docs;
-  } else {
-    const disk = readDiskCache(cacheKey);
-    if (disk && Date.now() - disk.ts < CACHE_TTL_MS) {
-      rawDocs = disk.docs;
-      memoryCache.set(cacheKey, disk);
+  const forceRefresh = searchParams.get('refresh') === '1';
+  let geoDocs: CachedDoc[] | null = null;
+  if (!forceRefresh) {
+    const mem = memoryCache.get(cacheKey);
+    if (mem && Date.now() - mem.ts < CACHE_TTL_MS) {
+      geoDocs = mem.docs;
+    } else {
+      const disk = readDiskCache(cacheKey);
+      if (disk && Date.now() - disk.ts < CACHE_TTL_MS) {
+        geoDocs = disk.docs;
+        memoryCache.set(cacheKey, disk);
+      }
     }
   }
 
-  if (!rawDocs) {
+  let liveMerchantDocs: CachedDoc[] | null =
+    !forceRefresh && merchantCache && Date.now() - merchantCache.ts < MERCHANT_CACHE_TTL_MS
+      ? merchantCache.docs
+      : null;
+
+  if (!liveMerchantDocs) {
     try {
-      const [geoSnap, merchantSnap, ownerRoleSnap] = await Promise.all([
-        db
-          .collection('businesses')
-          .where('geoPoint', '>=', new GeoPoint(south, west))
-          .where('geoPoint', '<=', new GeoPoint(north, east))
-          .limit(4000)
-          .get(),
-        // Also fetch merchant-registered businesses (e.g., created in Android app without geoPoint yet)
+      const [merchantSnap, ownerRoleSnap] = await Promise.all([
         db.collection('businesses').where('claimed', '==', true).limit(200).get(),
         db.collection('businesses').where('role', '==', 'business').limit(200).get(),
       ]);
-
-      const docMap = new Map<string, CachedDoc>();
-
+      const mMap = new Map<string, CachedDoc>();
       for (const docSnap of [...merchantSnap.docs, ...ownerRoleSnap.docs]) {
-        if (docMap.has(docSnap.id)) continue;
+        if (mMap.has(docSnap.id)) continue;
         const d = docSnap.data();
         const coords = extractLatLng(d) || { lat: 13.0827, lng: 80.2707 };
-        docMap.set(docSnap.id, {
+        mMap.set(docSnap.id, {
           id: docSnap.id,
           data: serializeDoc(d, coords.lat, coords.lng),
           lat: coords.lat,
           lng: coords.lng,
         });
       }
+      liveMerchantDocs = Array.from(mMap.values());
+      merchantCache = { ts: Date.now(), docs: liveMerchantDocs };
+    } catch (_) {
+      liveMerchantDocs = merchantCache?.docs || [];
+    }
+  }
 
+  if (!geoDocs) {
+    try {
+      const geoSnap = await db
+        .collection('businesses')
+        .where('geoPoint', '>=', new GeoPoint(south, west))
+        .where('geoPoint', '<=', new GeoPoint(north, east))
+        .limit(4000)
+        .get();
+
+      const docMap = new Map<string, CachedDoc>();
       for (const docSnap of geoSnap.docs) {
-        if (docMap.has(docSnap.id)) continue;
         const d = docSnap.data();
         const coords = extractLatLng(d);
         if (!coords) continue;
@@ -153,15 +169,17 @@ export async function GET(req: NextRequest) {
         });
       }
 
-      rawDocs = Array.from(docMap.values());
-      const entry = { ts: Date.now(), docs: rawDocs };
+      geoDocs = Array.from(docMap.values());
+      const entry = { ts: Date.now(), docs: geoDocs };
       memoryCache.set(cacheKey, entry);
       writeDiskCache(cacheKey, entry);
     } catch (err: any) {
       console.warn('[API /businesses] Firestore query error:', err?.message || err);
       const stale = memoryCache.get(cacheKey) || readDiskCache(cacheKey);
       if (stale) {
-        rawDocs = stale.docs;
+        geoDocs = stale.docs;
+      } else if (liveMerchantDocs.length > 0) {
+        geoDocs = [];
       } else {
         return NextResponse.json(
           {
@@ -177,6 +195,13 @@ export async function GET(req: NextRequest) {
       }
     }
   }
+
+  const mergedMap = new Map<string, CachedDoc>();
+  for (const m of liveMerchantDocs) mergedMap.set(m.id, m);
+  for (const g of geoDocs) {
+    if (!mergedMap.has(g.id)) mergedMap.set(g.id, g);
+  }
+  const rawDocs = Array.from(mergedMap.values());
 
   const results = rawDocs
     .map((item) => {

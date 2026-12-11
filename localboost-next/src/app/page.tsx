@@ -340,8 +340,8 @@ export default function HomePage() {
                 nearby 👋
               </h1>
 
-              <div className="pt-1">
-                <div className="relative max-w-xl flex items-center rounded-2xl overflow-hidden bg-white/10 border border-white/20 focus-within:border-[#F0632E] transition-all">
+              <div className="pt-1 relative max-w-xl">
+                <div className="relative flex items-center rounded-2xl overflow-hidden bg-white/10 border border-white/20 focus-within:border-[#F0632E] transition-all">
                   <span className="pl-4 text-white/70 text-sm">🔍</span>
                   <input
                     type="text"
@@ -365,6 +365,43 @@ export default function HomePage() {
                     Explore Map 🗺️
                   </Link>
                 </div>
+                {searchQuery.trim().length >= 1 && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-[#E5E7EB] z-30 overflow-hidden max-h-72 overflow-y-auto">
+                    {nearbyBiz
+                      .filter((b) => {
+                        const q = searchQuery.toLowerCase().trim();
+                        return (
+                          (b.data.name || '').toLowerCase().includes(q) ||
+                          (b.data.category || '').toLowerCase().includes(q) ||
+                          (b.data.address || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .slice(0, 6)
+                      .map((b) => (
+                        <Link
+                          key={b.id}
+                          href={`/business/${b.id}`}
+                          className="flex items-center justify-between px-4 py-2.5 hover:bg-[#FFF5F0] border-b border-[#F3F4F6] text-left"
+                        >
+                          <div className="min-w-0 pr-3">
+                            <p className="text-xs font-black text-[#111827] truncate">{b.data.name}</p>
+                            <p className="text-[11px] text-[#6B7280] truncate">
+                              {b.data.category || 'Local'} · {b.data.address || 'Chennai'}
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-bold text-[#F0632E] whitespace-nowrap">
+                            {b.distanceKm < 1 ? `${Math.round(b.distanceKm * 1000)} m` : `${b.distanceKm.toFixed(1)} km`}
+                          </span>
+                        </Link>
+                      ))}
+                    <Link
+                      href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                      className="block px-4 py-2 text-xs font-black text-[#F0632E] bg-[#FBF7F0] hover:bg-[#FFF0E8]"
+                    >
+                      Search all results for &ldquo;{searchQuery.trim()}&rdquo; →
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
 

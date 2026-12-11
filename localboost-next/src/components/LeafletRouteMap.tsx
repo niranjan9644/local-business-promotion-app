@@ -54,6 +54,7 @@ export default function LeafletRouteMap({ from, to, routeGeoJSON }: Props) {
       }
 
       mapRef.current = map;
+      setTimeout(() => map.invalidateSize(), 150);
     }
 
     const map = mapRef.current;

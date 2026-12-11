@@ -1,14 +1,24 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { doc, getDoc, updateDoc, setDoc, GeoPoint, serverTimestamp } from 'firebase/firestore';
 import { geohashForLocation } from 'geofire-common';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
-import { reverseGeocode } from '@/lib/geo';
+import { reverseGeocode, searchLocation } from '@/lib/geo';
 import Navbar from '@/components/Navbar';
 import BottomNav from '@/components/BottomNav';
+
+const LeafletPinPicker = dynamic(() => import('@/components/LeafletPinPicker'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[220px] rounded-2xl bg-[#EAF0ED] flex items-center justify-center text-xs font-bold text-[#6B7280]">
+      Loading Map…
+    </div>
+  ),
+});
 
 export default function MerchantSettingsPage() {
   const router = useRouter();
@@ -24,6 +34,11 @@ export default function MerchantSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('');
+  const [addrQuery, setAddrQuery] = useState('');
+  const [addrResults, setAddrResults] = useState<Array<{ lat: number; lng: number; display: string }>>([]);
+  const [showMapPicker, setShowMapPicker] = useState(true);
 
   useEffect(() => {
     if (authLoading) return;
@@ -53,16 +68,85 @@ export default function MerchantSettingsPage() {
       .catch((err) => console.error('Error fetching business settings:', err));
   }, [user, profile, authLoading, router]);
 
+  useEffect(() => {
+    if (!addrQuery || addrQuery.trim().length < 3) {
+      setAddrResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      searchLocation(addrQuery).then(setAddrResults).catch(() => setAddrResults([]));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [addrQuery]);
+
+  const handleMapPinChange = useCallback(async (coords: { lat: number; lng: number }) => {
+    setLat(coords.lat);
+    setLng(coords.lng);
+    try {
+      const addr = await reverseGeocode(coords.lat, coords.lng);
+      if (addr) setAddress(addr);
+      setGpsStatus(`Map pin updated (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)})`);
+    } catch {
+      setGpsStatus(`Coordinates updated (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)})`);
+    }
+  }, []);
+
   const detectStoreGPS = () => {
-    if (!('geolocation' in navigator)) return;
-    navigator.geolocation.getCurrentPosition(async (pos) => {
+    if (!('geolocation' in navigator)) {
+      setError('Geolocation is not supported in this browser.');
+      return;
+    }
+    setError('');
+    setGpsLoading(true);
+    setGpsStatus('Waiting for GPS fix…');
+
+    const onPosition = async (pos: GeolocationPosition) => {
       const gLat = pos.coords.latitude;
       const gLng = pos.coords.longitude;
       setLat(gLat);
       setLng(gLng);
-      const addr = await reverseGeocode(gLat, gLng);
-      setAddress(addr);
-    });
+      try {
+        const addr = await reverseGeocode(gLat, gLng);
+        if (addr) setAddress(addr);
+        setGpsStatus(`GPS updated (±${Math.round(pos.coords.accuracy)}m)`);
+      } catch {
+        setGpsStatus(`Coordinates updated (${gLat.toFixed(5)}, ${gLng.toFixed(5)})`);
+      } finally {
+        setGpsLoading(false);
+      }
+    };
+
+    const onGeoError = (err: GeolocationPositionError, allowLowAccuracyFallback: boolean) => {
+      if (allowLowAccuracyFallback && err.code !== err.PERMISSION_DENIED) {
+        navigator.geolocation.getCurrentPosition(
+          onPosition,
+          (fallbackErr) => {
+            setGpsLoading(false);
+            setGpsStatus('');
+            setError(
+              fallbackErr.code === fallbackErr.PERMISSION_DENIED
+                ? 'Location permission denied. Allow location access in browser settings.'
+                : 'Could not detect GPS location. Check device location services and try again.'
+            );
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        );
+        return;
+      }
+      setGpsLoading(false);
+      setGpsStatus('');
+      setError(
+        err.code === err.PERMISSION_DENIED
+          ? 'Location permission denied. Allow location access in browser settings.'
+          : 'Could not detect GPS location. Check device location services and try again.'
+      );
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      onPosition,
+      (err) => onGeoError(err, true),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
   };
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -188,27 +272,82 @@ export default function MerchantSettingsPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center justify-between mb-2">
                 <label className="text-[12px] font-bold text-[#6B7280]">
-                  Storefront Address
+                  Store Location (GPS, Map &amp; Address)
                 </label>
-                <button
-                  type="button"
-                  onClick={detectStoreGPS}
-                  className="text-xs font-bold text-[#F0632E]"
-                >
-                  🎯 Use Current GPS
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowMapPicker((v) => !v)}
+                    className="text-xs font-bold text-[#12122B]"
+                  >
+                    {showMapPicker ? 'Hide Map' : '🗺️ Pick on Map'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={detectStoreGPS}
+                    disabled={gpsLoading}
+                    className="text-xs font-bold text-[#F0632E] disabled:opacity-60"
+                  >
+                    {gpsLoading ? '📡 Detecting GPS…' : '🎯 Use Current GPS'}
+                  </button>
+                </div>
               </div>
+
+              <div className="relative mb-2">
+                <input
+                  type="text"
+                  value={addrQuery}
+                  onChange={(e) => setAddrQuery(e.target.value)}
+                  placeholder="🔍 Search store address or locality (e.g. T. Nagar, Chennai)…"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] bg-[#FBF7F0] text-xs outline-none focus:border-[#F0632E]"
+                />
+                {addrResults.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-20 max-h-48 overflow-y-auto">
+                    {addrResults.map((item, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setLat(item.lat);
+                          setLng(item.lng);
+                          setAddress(item.display.split(', ').slice(0, 3).join(', '));
+                          setAddrQuery('');
+                          setAddrResults([]);
+                          setGpsStatus('Address selected on map');
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-[#FFF5F0] border-b border-[#F3F4F6] last:border-b-0"
+                      >
+                        📍 {item.display}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {showMapPicker && (
+                <div className="relative h-[220px] rounded-2xl overflow-hidden border border-[#E5E7EB] mb-2">
+                  <LeafletPinPicker center={{ lat, lng }} onCenterChange={handleMapPinChange} />
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-[500]">
+                    <span className="text-3xl -mt-6 drop-shadow">📍</span>
+                  </div>
+                </div>
+              )}
+
               <textarea
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 rows={2}
+                placeholder="Or enter storefront address manually"
                 className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-white text-sm outline-none focus:border-[#F0632E] resize-none"
               />
-              <p className="text-[10px] text-[#9CA3AF] mt-1">
-                Coordinates: {lat.toFixed(5)}, {lng.toFixed(5)}
-              </p>
+              <div className="flex items-center justify-between mt-1">
+                <p className="text-[10px] text-[#9CA3AF]">
+                  Coordinates: {lat.toFixed(5)}, {lng.toFixed(5)}
+                </p>
+                {gpsStatus && <p className="text-[10px] font-bold text-[#10B981]">{gpsStatus}</p>}
+              </div>
             </div>
           </div>
 
